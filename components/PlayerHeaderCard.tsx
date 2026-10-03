@@ -17,6 +17,11 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
   const scrapSurplus = Math.round(report.totalValue - report.totalExpectedValue);
   const rareCount = report.boxes.reduce((s, b) => s + b.rarePlusActual, 0);
   const rareExpected = report.boxes.reduce((s, b) => s + b.rarePlusExpected, 0);
+  const greenBox = report.boxes.find((b) => b.box === "case1");
+  const eliteBox = report.boxes.find((b) => b.box === "case2");
+  const woodenBox = report.boxes.find((b) => b.box === "woodenCase");
+  const gearOpens = (greenBox?.opens ?? 0) + (eliteBox?.opens ?? 0);
+  const woodenOpens = woodenBox?.opens ?? 0;
 
   return (
     <div className={`score-overview-card ${toneClass}`}>
@@ -46,9 +51,12 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
                 <span className="player-badge">Military Rank {report.profile.militaryRank}</span>
               )}
               {report.profile?.casesOpenedCount !== null && report.profile?.casesOpenedCount !== undefined && (
-                <span className="player-badge rank">
+                <span
+                  className="player-badge rank"
+                  title="In-game profile leaderboard strictly counts Gear Cases (Green & Elite cases). It completely ignores Wooden Cases."
+                >
                   <Trophy size={11} style={{ display: "inline", marginRight: "3px" }} />
-                  {report.profile.casesOpenedCount.toLocaleString()} Career Cases Opened
+                  {report.profile.casesOpenedCount.toLocaleString()} Gear Cases in Profile
                 </span>
               )}
             </div>
@@ -79,8 +87,32 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
           <h3 className="verdict-headline">{report.verdictHeadline}</h3>
           <p className="verdict-summary">{report.summary}</p>
 
+          {/* Wooden case notice callout if present */}
+          {woodenOpens > 0 && (
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "8px 12px",
+                borderRadius: "6px",
+                background: "rgba(59, 130, 246, 0.08)",
+                border: "1px solid rgba(59, 130, 246, 0.2)",
+                fontSize: "12px",
+                color: "#93c5fd",
+                lineHeight: "1.45",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Shield size={14} style={{ flexShrink: 0, color: "#60a5fa" }} />
+              <span>
+                <strong>Profile vs. On-Chain History:</strong> WarEra’s in-game profile ranking stat (<em>{report.profile?.casesOpenedCount?.toLocaleString() ?? gearOpens.toLocaleString()}</em>) strictly counts <strong>Gear Cases</strong> ({greenBox?.opens.toLocaleString() ?? 0} Green{eliteBox ? `, ${eliteBox.opens} Elite` : ""}) and completely ignores Wooden Cases. On-chain transaction records include all <strong>{report.totalOpens.toLocaleString()}</strong> openings ({gearOpens.toLocaleString()} Gear + {woodenOpens.toLocaleString()} Wooden Cases).
+              </span>
+            </div>
+          )}
+
           {/* Luck meter gauge */}
-          <div className="luck-meter-track">
+          <div className="luck-meter-track" style={{ marginTop: woodenOpens > 0 ? "12px" : "14px" }}>
             <div
               className={`luck-meter-fill ${toneTextClass}`}
               style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
@@ -102,11 +134,9 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
           <div className="stat-tile-label">Total Openings Analyzed</div>
           <div className="stat-tile-value">{report.totalOpens.toLocaleString()}</div>
           <div className="stat-tile-sub">
-            {report.profile?.casesOpenedCount && report.totalOpens >= report.profile.casesOpenedCount
-              ? "All boxes analyzed (100% complete)"
-              : report.reliability === "high"
-                ? "Full recorded history analyzed"
-                : "Preliminary sample size"}
+            {woodenOpens > 0
+              ? `${gearOpens.toLocaleString()} Gear (${greenBox?.opens.toLocaleString() ?? 0} Green) + ${woodenOpens.toLocaleString()} Wooden`
+              : "All boxes analyzed (100% complete)"}
           </div>
         </div>
 

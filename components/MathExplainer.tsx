@@ -62,9 +62,13 @@ export default function MathExplainer() {
             Because jackpot drops (like Snipers or Mythics) create skewed distributions, we run 5,000 independent simulated player trials in the background for your exact case mix. This produces an empirical percentile rank, true median payout, and 80% bracket.
           </p>
 
-          <p>
+          <p style={{ marginBottom: "12px" }}>
             <strong>4. Unopened Box Market Value (Informational):</strong>
             We query the live order book (<code>tradingOrder.getTopOrders</code>) to calculate how much Gold you would have received if you sold the unopened boxes directly to market buyers, kept strictly separate from your luck score.
+          </p>
+
+          <p>
+            <strong>5. Profile "Career Cases Opened" vs. Total Openings:</strong> In WarEra, the in-game profile leaderboard ranking stat (<em>Career Cases Opened</em>) strictly counts <strong>Gear Cases (Green Cases and Elite Cases)</strong>. It completely ignores Wooden Cases (resource crates). Our inspector analyzes all on-chain transactions, analyzing your Green Cases, Elite Cases, and Wooden Cases individually and combined.
           </p>
         </div>
       )}

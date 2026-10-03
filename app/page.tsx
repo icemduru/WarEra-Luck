@@ -135,16 +135,16 @@ export default function Home() {
       const usingDirectKey = apiKey.trim().length > 0;
 
       while (classified.length < safetyLimit) {
-        if (careerExpected && careerExpected > 0) {
-          const pct = Math.min(95, Math.round((classified.length / careerExpected) * 85) + 10);
+        if (careerExpected && careerExpected > 0 && classified.length < careerExpected) {
+          const pct = Math.min(90, Math.round((classified.length / careerExpected) * 80) + 10);
           setProgressPercent(pct);
           setProgressText(
-            `Reading all case openings: ${classified.length.toLocaleString()} / ${careerExpected.toLocaleString()} (${pct}%)...`,
+            `Reading case openings: ${classified.length.toLocaleString()} / ${careerExpected.toLocaleString()} gear cases (${pct}%)...`,
           );
         } else {
-          setProgressPercent(Math.min(95, 10 + pageCount * 2));
+          setProgressPercent(95);
           setProgressText(
-            `Reading all case openings: ${classified.length.toLocaleString()} boxes read so far...`,
+            `Reading all case openings: ${classified.length.toLocaleString()} boxes read so far (including Wooden Cases)...`,
           );
         }
 

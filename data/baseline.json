@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "rarityOrder": [
+    "common",
+    "uncommon",
+    "rare",
+    "epic",
+    "legendary",
+    "mythic"
+  ],
+  "scrapValue": {
+    "_comment": "Official dismantle yield per rarity tier. Used to give every drop a single comparable number so drops of different item types can be summed.",
+    "common": 6,
+    "uncommon": 18,
+    "rare": 54,
+    "epic": 162,
+    "legendary": 486,
+    "mythic": 1458
+  },
+  "boxes": {
+    "case1": {
+      "name": "Green Case",
+      "shortName": "Green",
+      "rarity": "legendary",
+      "source": "published",
+      "rates": {
+        "common": 0.62,
+        "uncommon": 0.3,
+        "rare": 0.071,
+        "epic": 0.0085,
+        "legendary": 0.0004,
+        "mythic": 0.0001
+      },
+      "evidence": "Published rates. Independently reproduced by an 8543-opening sample of the global transaction feed: 61.70 / 30.14 / 7.29 / 0.84 / 0.012 / 0.012.",
+      "possibleDrops": [
+        "equipment",
+        "weapon"
+      ],
+      "conditionalValue": {
+        "common": {
+          "mean": 6.0,
+          "variance": 0.0
+        },
+        "uncommon": {
+          "mean": 18.0,
+          "variance": 0.0
+        },
+        "rare": {
+          "mean": 54.0,
+          "variance": 0.0
+        },
+        "epic": {
+          "mean": 162.0,
+          "variance": 0.0
+        },
+        "legendary": {
+          "mean": 486.0,
+          "variance": 0.0
+        },
+        "mythic": {
+          "mean": 1458.0,
+          "variance": 0.0
+        }
+      },
+      "conditionalValueSamples": 4611
+    },
+    "case2": {
+      "name": "Elite Case",
+      "shortName": "Elite",
+      "rarity": "mythic",
+      "source": "published",
+      "rates": {
+        "common": 0.0,
+        "uncommon": 0.5,
+        "rare": 0.32,
+        "epic": 0.15,
+        "legendary": 0.025,
+        "mythic": 0.005
+      },
+      "evidence": "Read off the in-game case screen. Matches the figures circulating in the community write-ups, which is an independent corroboration. Elite Case is rare in the global feed, so a large sample check is not yet practical.",
+      "possibleDrops": [
+        "equipment",
+        "weapon"
+      ],
+      "conditionalValue": {
+        "uncommon": {
+          "mean": 18.0,
+          "variance": 0.0
+        },
+        "rare": {
+          "mean": 54.0,
+          "variance": 0.0
+        },
+        "epic": {
+          "mean": 162.0,
+          "variance": 0.0
+        },
+        "legendary": {
+          "mean": 486.0,
+          "variance": 0.0
+        },
+        "mythic": {
+          "mean": 1458.0,
+          "variance": 0.0
+        }
+      },
+      "conditionalValueSamples": 23
+    },
+    "woodenCase": {
+      "name": "Wooden Case",
+      "shortName": "Wooden",
+      "rarity": "legendary",
+      "source": "published",
+      "rates": {
+        "common": 0.65,
+        "uncommon": 0.2,
+        "rare": 0.13,
+        "epic": 0.02,
+        "legendary": 0.0,
+        "mythic": 0.0
+      },
+      "evidence": "Read off the in-game case screen. NOT exposed anywhere in the API. Confirmed independently: our 1401-opening crawl of resource drops gave 63.81 / 20.27 / 13.99 / 1.93, which is statistically indistinguishable from these rates (chi-square 1.45, df 3, p = 0.69).",
+      "possibleDrops": [
+        "raw",
+        "product"
+      ],
+      "sampleSize": 1401,
+      "conditionalValue": {
+        "common": {
+          "mean": 18.917,
+          "variance": 46.1
+        },
+        "uncommon": {
+          "mean": 39.8,
+          "variance": 201.843
+        },
+        "rare": {
+          "mean": 42.82,
+          "variance": 279.559
+        },
+        "epic": {
+          "mean": 78.934,
+          "variance": 3062.622
+        }
+      },
+      "conditionalValueSamples": 1366
+    }
+  },
+  "resourceBoxAttribution": {
+    "box": "woodenCase",
+    "confidence": "high",
+    "reasoning": [
+      "case1 and case2 only ever drop the 36 gear+weapon items (30 equipment + 6 weapons). This exactly matches the '36 unique items' figure independently reported by warerastats.io.",
+      "The 20 resource types observed are a completely disjoint set: the 9 raw and 12 product items minus scraps (which is never dropped from a box).",
+      "Expected value test: those drops average 6.71 gold while woodenCase trades at 6.56 gold, i.e. +2.3% ROI. That is the same razor-thin break-even the published case economics describe, and it matches woodenCase rather than any other box."
+    ],
+    "howToVerify": "Open a woodenCase in-game and inspect the resulting transaction: itemCode will be the resource, with no nested item."
+  }
+}

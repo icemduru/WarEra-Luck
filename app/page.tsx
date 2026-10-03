@@ -11,8 +11,14 @@ import CaseBreakdownPanel from "@/components/CaseBreakdownPanel";
 import HistoryExplorer from "@/components/HistoryExplorer";
 import ItemMatrix from "@/components/ItemMatrix";
 import MathExplainer from "@/components/MathExplainer";
-import type { FullLuckReport } from "@/lib/luck";
-import type { PlayerSearchResult, OpenCaseTx } from "@/lib/warera";
+import {
+  classifyTransaction,
+  analyzePlayerHistory,
+  type DetailedOpening,
+  type FullLuckReport,
+  type ValueModel,
+} from "@/lib/luck";
+import type { PlayerSearchResult, OpenCaseTx, GameConfig, UserProfile } from "@/lib/warera";
 
 export default function Home() {
   const [apiKey, setApiKey] = useState("");
@@ -58,9 +64,9 @@ export default function Home() {
   }
 
   /**
-   * Paging logic optimized for Vercel & Netlify Free Mode.
-   * If user provided a key, fetches directly from api2.warera.io (open CORS).
-   * If using default key, fetches page-by-page via /api/history.
+   * High-capacity paging & analysis engine.
+   * Fetches lightweight market context once, then classifies and analyzes
+   * all openings directly in the client to bypass Vercel's 4.5MB payload & 10s execution limits.
    */
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -97,124 +103,162 @@ export default function Home() {
         }
       }
 
-      const allTransactions: OpenCaseTx[] = [];
+      setProgressText("Loading live market prices & item catalog...");
+      setProgressPercent(10);
+
+      // 2. Fetch lightweight market context (game config, live item prices, user profile)
+      const marketResp = await fetch("/api/market-data", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          apiKey: apiKey || undefined,
+          playerId: targetPlayerId,
+        }),
+      });
+
+      if (!marketResp.ok) {
+        const errData = await marketResp.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to load live market data.");
+      }
+
+      const marketData = await marketResp.json();
+      const config: GameConfig = marketData.config;
+      const values: ValueModel = marketData.values;
+      const profile: UserProfile | null = marketData.profile ?? selectedPlayer;
+
+      const classified: DetailedOpening[] = [];
       let cursor: string | undefined = undefined;
       const pageSize = 100;
-      const safetyLimit = 50000; // Analyzes all boxes (up to 50,000 safety ceiling)
+      const safetyLimit = 50000;
       let pageCount = 0;
-      const careerExpected = selectedPlayer?.casesOpenedCount ?? null;
-
+      const careerExpected = profile?.casesOpenedCount ?? selectedPlayer?.casesOpenedCount ?? null;
       const usingDirectKey = apiKey.trim().length > 0;
 
-      while (allTransactions.length < safetyLimit) {
+      while (classified.length < safetyLimit) {
         if (careerExpected && careerExpected > 0) {
-          const pct = Math.min(92, Math.round((allTransactions.length / careerExpected) * 85) + 10);
+          const pct = Math.min(95, Math.round((classified.length / careerExpected) * 85) + 10);
           setProgressPercent(pct);
           setProgressText(
-            `Reading all case openings: ${allTransactions.length.toLocaleString()} / ${careerExpected.toLocaleString()} (${pct}%)...`,
+            `Reading all case openings: ${classified.length.toLocaleString()} / ${careerExpected.toLocaleString()} (${pct}%)...`,
           );
         } else {
-          setProgressPercent(Math.min(92, 10 + pageCount * 3));
+          setProgressPercent(Math.min(95, 10 + pageCount * 2));
           setProgressText(
-            `Reading all case openings: ${allTransactions.length.toLocaleString()} boxes read so far...`,
+            `Reading all case openings: ${classified.length.toLocaleString()} boxes read so far...`,
           );
         }
 
         let batch: OpenCaseTx[] = [];
         let nextCursor: string | undefined = undefined;
+        let retries = 0;
 
-        if (usingDirectKey) {
-          // Direct client call to WarEra API with open CORS
-          const payload: Record<string, unknown> = {
-            transactionType: "openCase",
-            userId: targetPlayerId,
-            limit: pageSize,
-            ...(cursor ? { cursor } : {}),
-          };
-          const url = `https://api2.warera.io/trpc/transaction.getPaginatedTransactions?batch=1&input=${encodeURIComponent(
-            JSON.stringify({ 0: payload }),
-          )}`;
+        while (retries < 3) {
+          try {
+            if (usingDirectKey) {
+              const payload: Record<string, unknown> = {
+                transactionType: "openCase",
+                userId: targetPlayerId,
+                limit: pageSize,
+                ...(cursor ? { cursor } : {}),
+              };
+              const url = `https://api2.warera.io/trpc/transaction.getPaginatedTransactions?batch=1&input=${encodeURIComponent(
+                JSON.stringify({ 0: payload }),
+              )}`;
 
-          const resp = await fetch(url, {
-            headers: {
-              accept: "*/*",
-              "content-type": "application/json",
-              origin: "https://app.warera.io",
-              "x-api-key": apiKey.trim(),
-            },
-          });
+              const resp = await fetch(url, {
+                headers: {
+                  accept: "*/*",
+                  "content-type": "application/json",
+                  origin: "https://app.warera.io",
+                  "x-api-key": apiKey.trim(),
+                },
+              });
 
-          if (!resp.ok) {
-            if (resp.status === 403) throw new Error("WarEra rejected your API key. Check profile settings.");
-            throw new Error(`WarEra API error (${resp.status})`);
+              if (resp.status === 429) {
+                setProgressText("WarEra rate limit encountered. Pausing 2.5s before continuing...");
+                await new Promise((r) => setTimeout(r, 2500));
+                retries++;
+                continue;
+              }
+
+              if (!resp.ok) {
+                if (resp.status === 403) throw new Error("WarEra rejected your API key. Check profile settings.");
+                throw new Error(`WarEra API error (${resp.status})`);
+              }
+
+              const data = await resp.json();
+              const first = Array.isArray(data) ? data[0] : data;
+              if (first?.error) throw new Error(first.error.message ?? "WarEra error");
+              batch = (first?.result?.data?.items ?? []) as OpenCaseTx[];
+              nextCursor = first?.result?.data?.nextCursor;
+              break;
+            } else {
+              const resp = await fetch("/api/history", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                  apiKey: apiKey || undefined,
+                  userId: targetPlayerId,
+                  cursor,
+                  limit: pageSize,
+                }),
+              });
+
+              if (resp.status === 429) {
+                setProgressText("WarEra rate limit encountered. Pausing 2.5s before continuing...");
+                await new Promise((r) => setTimeout(r, 2500));
+                retries++;
+                continue;
+              }
+
+              if (!resp.ok) {
+                const errData = await resp.json().catch(() => ({}));
+                throw new Error(errData.error || `Server error (${resp.status})`);
+              }
+
+              const data = await resp.json();
+              batch = (data.items ?? []) as OpenCaseTx[];
+              nextCursor = data.nextCursor;
+              break;
+            }
+          } catch (fetchErr: unknown) {
+            if (retries >= 2) throw fetchErr;
+            retries++;
+            await new Promise((r) => setTimeout(r, 1500));
           }
-
-          const data = await resp.json();
-          const first = Array.isArray(data) ? data[0] : data;
-          if (first?.error) throw new Error(first.error.message ?? "WarEra error");
-          batch = (first?.result?.data?.items ?? []) as OpenCaseTx[];
-          nextCursor = first?.result?.data?.nextCursor;
-        } else {
-          // Chunked fetch through lightweight serverless route
-          const resp = await fetch("/api/history", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              apiKey: apiKey || undefined,
-              userId: targetPlayerId,
-              cursor,
-              limit: pageSize,
-            }),
-          });
-
-          if (!resp.ok) {
-            const errData = await resp.json().catch(() => ({}));
-            throw new Error(errData.error || `Server error (${resp.status})`);
-          }
-
-          const data = await resp.json();
-          batch = (data.items ?? []) as OpenCaseTx[];
-          nextCursor = data.nextCursor;
         }
 
         pageCount++;
         if (!batch.length) break;
-        allTransactions.push(...batch);
+
+        // Classify immediately on the fly to save memory and eliminate upload payload
+        for (const tx of batch) {
+          const drop = classifyTransaction(tx, config, values);
+          if (drop) classified.push(drop);
+        }
 
         if (!nextCursor || batch.length === 0) break;
         cursor = nextCursor;
 
-        // Rate limit friendly delay (200 requests/minute limit -> 90ms gap)
-        await new Promise((r) => setTimeout(r, 90));
+        // Small gap between calls to stay well within 200 req/min limit
+        await new Promise((r) => setTimeout(r, 80));
       }
 
-      if (!allTransactions.length) {
+      if (!classified.length) {
         throw new Error(
           "No case openings found for this account in public history. Confirm the username or ensure cases were opened.",
         );
       }
 
-      setProgressText(`Computing statistical metrics for ${allTransactions.length.toLocaleString()} drops...`);
-      setProgressPercent(95);
+      setProgressText(`Computing statistical metrics for ${classified.length.toLocaleString()} drops...`);
+      setProgressPercent(98);
 
-      // Analyze classified transactions on server with live prices & config
-      const analyzeResp = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          apiKey: apiKey || undefined,
-          player: targetPlayerId,
-          transactions: allTransactions,
-        }),
-      });
+      // Instant client-side analysis: zero 4.5MB payload limit, zero 10s server timeout!
+      // Yield to let the progress update render
+      await new Promise((r) => setTimeout(r, 40));
+      const finalReport = analyzePlayerHistory(targetPlayerId, classified, profile, values);
 
-      if (!analyzeResp.ok) {
-        const errData = await analyzeResp.json().catch(() => ({}));
-        throw new Error(errData.error || "Analysis failed.");
-      }
-
-      const result = await analyzeResp.json();
-      setReport(result.report);
+      setReport(finalReport);
       setProgressPercent(100);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

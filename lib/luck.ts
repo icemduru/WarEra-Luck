@@ -466,6 +466,113 @@ export function runBoxSimulation(
   };
 }
 
+/**
+ * Runs a unified Portfolio Monte Carlo simulation across the player's ENTIRE mix of opened cases.
+ * Simulates independent players opening the exact combination of cases (e.g. 600 Green + 20 Elite + 30 Wooden)
+ * to evaluate the true empirical percentile rank of their total market Gold outcome.
+ */
+export function runPortfolioSimulation(
+  boxCounts: Record<string, number>,
+  actualTotalGold: number,
+  tierValues: Record<Rarity, number>,
+  values?: ValueModel,
+  simulationsCount = 4000,
+): { simulatedPercentile: number; zScore: number } | null {
+  const activeBoxes = Object.entries(boxCounts).filter(([, count]) => count > 0);
+  if (activeBoxes.length === 0) return null;
+
+  const scrapPrice = values?.scrapPrice ?? 0.2439;
+  const gearPrices = values?.gearPrices ?? {};
+
+  // Build exact item price pools per tier (5 armor + 1 weapon per tier)
+  const tierItemPrices: Record<string, number[]> = {};
+  for (const [rarity, codes] of Object.entries(GEAR_TIERS)) {
+    const scrapFloor = (SCRAP_VALUE[rarity] ?? 6) * scrapPrice;
+    tierItemPrices[rarity] = codes.map((c) => {
+      const p = gearPrices[c];
+      return typeof p === "number" && p > 0 ? p : scrapFloor;
+    });
+  }
+
+  // Prebuild CDF tables per box type
+  const boxCdfs: Array<{
+    count: number;
+    cdf: Array<{ threshold: number; tier: string; isResource: boolean; resVal?: number }>;
+  }> = [];
+
+  let totalOpens = 0;
+  for (const [boxKey, count] of activeBoxes) {
+    const meta = BOXES[boxKey];
+    if (!meta) continue;
+    const isResource = boxKey === RESOURCE_BOX || boxKey === "woodenCase" || meta.possibleDrops.includes("raw");
+    const entries: Array<{ tier: string; p: number; isResource: boolean; resVal?: number }> = [];
+    for (const [tier, p] of Object.entries(meta.rates)) {
+      if (p <= 0) continue;
+      if (isResource) {
+        const cond = meta.conditionalValue[tier]?.mean ?? (SCRAP_VALUE[tier] ?? 6);
+        entries.push({ tier, p, isResource: true, resVal: cond * scrapPrice });
+      } else {
+        entries.push({ tier, p, isResource: false });
+      }
+    }
+    if (entries.length === 0) continue;
+
+    let cum = 0;
+    const cdf: Array<{ threshold: number; tier: string; isResource: boolean; resVal?: number }> = [];
+    for (const e of entries) {
+      cum += e.p;
+      cdf.push({ threshold: cum, tier: e.tier, isResource: e.isResource, resVal: e.resVal });
+    }
+    boxCdfs.push({ count, cdf });
+    totalOpens += count;
+  }
+
+  if (boxCdfs.length === 0 || totalOpens === 0) return null;
+
+  // Mulberry32 deterministic seeded PRNG
+  let sState = ((totalOpens * 1664525) ^ Math.floor(actualTotalGold * 100)) >>> 0;
+  const nextRand = () => {
+    sState = (sState + 0x6d2b79f5) | 0;
+    let t = Math.imul(sState ^ (sState >>> 15), 1 | sState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  let belowOrEqual = 0;
+  for (let s = 0; s < simulationsCount; s++) {
+    let simTotal = 0;
+    for (let b = 0; b < boxCdfs.length; b++) {
+      const { count, cdf } = boxCdfs[b];
+      for (let i = 0; i < count; i++) {
+        const rand = nextRand();
+        for (let c = 0; c < cdf.length; c++) {
+          if (rand <= cdf[c].threshold || c === cdf.length - 1) {
+            const entry = cdf[c];
+            if (entry.isResource) {
+              simTotal += entry.resVal ?? 0;
+            } else {
+              const items = tierItemPrices[entry.tier] || [tierValues[entry.tier as Rarity] ?? 1.5];
+              simTotal += items[Math.floor(nextRand() * items.length)];
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (simTotal <= actualTotalGold) {
+      belowOrEqual++;
+    }
+  }
+
+  const simulatedPercentile = Math.max(0.0005, Math.min(0.9995, belowOrEqual / simulationsCount));
+  const zScore = normalInv(simulatedPercentile);
+
+  return {
+    simulatedPercentile,
+    zScore,
+  };
+}
+
 /* ------------------------------------------------------------ box scorer */
 
 function scoreBox(
@@ -626,11 +733,21 @@ export function analyzePlayerHistory(
   let zScore: number | null = null;
   let percentile: number | null = null;
   if (totalOpens > 0) {
-    // Weighted combination of box simulated percentiles based on actual item market Gold returns
-    const weightedPerc =
-      boxes.reduce((sum, b) => sum + (b.percentile ?? 0.5) * b.opens, 0) / totalOpens;
-    percentile = Math.max(0.0005, Math.min(0.9995, weightedPerc));
-    zScore = normalInv(percentile);
+    const boxCounts: Record<string, number> = {};
+    for (const b of boxes) {
+      boxCounts[b.box] = b.opens;
+    }
+    const tierValues = getTierMarketValues(values);
+    const portSim = runPortfolioSimulation(boxCounts, totalGoldValue, tierValues, values, 4000);
+    if (portSim) {
+      percentile = portSim.simulatedPercentile;
+      zScore = portSim.zScore;
+    } else {
+      const weightedPerc =
+        boxes.reduce((sum, b) => sum + (b.percentile ?? 0.5) * b.opens, 0) / totalOpens;
+      percentile = Math.max(0.0005, Math.min(0.9995, weightedPerc));
+      zScore = normalInv(percentile);
+    }
   }
 
   const { verdict, headline } = verdictFor(percentile);

@@ -58,17 +58,24 @@ export default function MathExplainer() {
           </p>
 
           <p style={{ marginBottom: "12px" }}>
-            <strong>3. Background Monte Carlo Simulation (5,000 runs):</strong>
-            Because jackpot drops (like Snipers or Mythics) create skewed distributions, we run 5,000 independent simulated player trials in the background for your exact case mix. This produces an empirical percentile rank, true median payout, and 80% bracket.
+            <strong>3. How Your Overall Luck Score (0 – 100) is Calculated:</strong>
+            Your Luck Score is an empirical <strong>portfolio percentile rank</strong>. A score of <strong>92</strong> means that out of 100 players who opened the exact same mix of boxes you did (e.g. 600 Green Cases + 20 Elite Cases + 30 Wooden Cases), your total market Gold outcome beat 92 of them.
+            <br />
+            To calculate this authentically, the engine runs a <strong>Unified Portfolio Monte Carlo Simulation (4,000 trials)</strong>. Instead of naively averaging box counts (which would allow cheap 0.5-Gold wooden crates to dilute a high-tier jackpot), the simulation generates 4,000 full player outcomes across your entire inventory of opened cases using official game drop probabilities and live item market prices. Your actual total Gold payout is then ranked against all 4,000 simulated players.
           </p>
 
           <p style={{ marginBottom: "12px" }}>
-            <strong>4. Unopened Box Market Value (Informational):</strong>
-            We query the live order book (<code>tradingOrder.getTopOrders</code>) to calculate how much Gold you would have received if you sold the unopened boxes directly to market buyers, kept strictly separate from your luck score.
+            <strong>4. Box-by-Box Breakdown & Median Brackets:</strong>
+            Individual case cards (Green, Elite, Wooden) also run dedicated 5,000-trial simulations to show your specific performance per case type, providing the true median Gold payout and 80% outcome range (P10 to P90).
+          </p>
+
+          <p style={{ marginBottom: "12px" }}>
+            <strong>5. Unopened Box Market Value (Informational):</strong>
+            We query the live order book (<code>tradingOrder.getTopOrders</code>) to calculate how much Gold you would have received if you had sold the unopened boxes directly to market buyers, kept strictly separate from your odds-based luck score.
           </p>
 
           <p>
-            <strong>5. Profile "Career Cases Opened" vs. Total Openings:</strong> In WarEra, the in-game profile leaderboard ranking stat (<em>Career Cases Opened</em>) strictly counts <strong>Gear Cases (Green Cases and Elite Cases)</strong>. It completely ignores Wooden Cases (resource crates). Our inspector analyzes all on-chain transactions, analyzing your Green Cases, Elite Cases, and Wooden Cases individually and combined.
+            <strong>6. Profile "Career Cases Opened" vs. Total Openings:</strong> In WarEra, the in-game profile leaderboard ranking stat (<em>Career Cases Opened</em>) strictly counts <strong>Gear Cases (Green Cases and Elite Cases)</strong>. It completely ignores Wooden Cases (resource crates). Our inspector scans your entire on-chain transaction ledger, analyzing your Green Cases, Elite Cases, and Wooden Cases individually and in combination.
           </p>
         </div>
       )}

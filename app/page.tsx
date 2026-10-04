@@ -136,15 +136,15 @@ export default function Home() {
 
       while (classified.length < safetyLimit) {
         if (careerExpected && careerExpected > 0 && classified.length < careerExpected) {
-          const pct = Math.min(90, Math.round((classified.length / careerExpected) * 80) + 10);
+          const pct = Math.min(92, Math.round((classified.length / careerExpected) * 85) + 8);
           setProgressPercent(pct);
           setProgressText(
-            `Reading case openings: ${classified.length.toLocaleString()} / ${careerExpected.toLocaleString()} gear cases (${pct}%)...`,
+            `Reading on-chain openings: ${classified.length.toLocaleString()} boxes scanned (${pct}%)...`,
           );
         } else {
           setProgressPercent(95);
           setProgressText(
-            `Reading all case openings: ${classified.length.toLocaleString()} boxes read so far (including Wooden Cases)...`,
+            `Reading on-chain openings: ${classified.length.toLocaleString()} boxes scanned (scanning latest drops)...`,
           );
         }
 

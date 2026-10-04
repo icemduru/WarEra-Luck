@@ -50,13 +50,18 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
               {report.profile?.militaryRank !== null && report.profile?.militaryRank !== undefined && (
                 <span className="player-badge">Military Rank {report.profile.militaryRank}</span>
               )}
-              {report.profile?.casesOpenedCount !== null && report.profile?.casesOpenedCount !== undefined && (
+              {gearOpens > 0 && (
                 <span
                   className="player-badge rank"
-                  title="In-game profile leaderboard strictly counts Gear Cases (Green & Elite cases). It completely ignores Wooden Cases."
+                  title={
+                    report.profile?.casesOpenedCount && gearOpens !== report.profile.casesOpenedCount
+                      ? `WarEra leaderboard ranking snapshot: ${report.profile.casesOpenedCount.toLocaleString()} (${gearOpens - report.profile.casesOpenedCount > 0 ? `+${(gearOpens - report.profile.casesOpenedCount).toLocaleString()} opened recently since last leaderboard snapshot` : ""}). On-chain verified: ${gearOpens.toLocaleString()} Gear Cases.`
+                      : "Verified on-chain Gear Cases (Green & Elite cases)."
+                  }
                 >
                   <Trophy size={11} style={{ display: "inline", marginRight: "3px" }} />
-                  {report.profile.casesOpenedCount.toLocaleString()} Gear Cases in Profile
+                  {gearOpens.toLocaleString()} Gear Cases Opened
+                  {report.profile?.casesOpenedRank ? ` (Rank #${report.profile.casesOpenedRank.toLocaleString()})` : ""}
                 </span>
               )}
             </div>
@@ -105,9 +110,16 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
               }}
             >
               <Shield size={14} style={{ flexShrink: 0, color: "#60a5fa" }} />
-              <span>
-                <strong>Profile vs. On-Chain History:</strong> WarEra’s in-game profile ranking stat (<em>{report.profile?.casesOpenedCount?.toLocaleString() ?? gearOpens.toLocaleString()}</em>) strictly counts <strong>Gear Cases</strong> ({greenBox?.opens.toLocaleString() ?? 0} Green{eliteBox ? `, ${eliteBox.opens} Elite` : ""}) and completely ignores Wooden Cases. On-chain transaction records include all <strong>{report.totalOpens.toLocaleString()}</strong> openings ({gearOpens.toLocaleString()} Gear + {woodenOpens.toLocaleString()} Wooden Cases).
-              </span>
+              <div>
+                <span>
+                  <strong>Opening Breakdown:</strong> Verified <strong>{gearOpens.toLocaleString()} Gear Cases</strong> ({greenBox?.opens.toLocaleString() ?? 0} Green{eliteBox ? `, ${eliteBox.opens} Elite` : ""}) and <strong>{woodenOpens.toLocaleString()} Wooden Cases</strong> (resource crates) for a total of <strong>{report.totalOpens.toLocaleString()}</strong> openings.
+                </span>
+                {report.profile?.casesOpenedCount && gearOpens !== report.profile.casesOpenedCount && (
+                  <div style={{ marginTop: "4px", fontSize: "11px", color: "#94a3b8" }}>
+                    ℹ️ <em>Leaderboard note:</em> WarEra's in-game profile leaderboard snapshot displays <strong>{report.profile.casesOpenedCount.toLocaleString()}</strong> cases because rankings update on a periodic schedule (<strong>+{gearOpens - report.profile.casesOpenedCount}</strong> cases were opened recently since that snapshot).
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

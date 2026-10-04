@@ -142,9 +142,6 @@ export default function SearchBox({
                           <div className="autocomplete-name">{player.username}</div>
                           <div className="autocomplete-meta">
                             {player.level != null && <span>Level {player.level}</span>}
-                            {player.casesOpenedCount != null && (
-                              <span>· {player.casesOpenedCount.toLocaleString()} gear cases</span>
-                            )}
                           </div>
                         </div>
                       </div>

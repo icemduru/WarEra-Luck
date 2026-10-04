@@ -719,9 +719,16 @@ export function analyzePlayerHistory(
     byBox.set(o.box, list);
   }
 
+  const getBoxOrder = (key: string) => {
+    if (key === "case1") return 1;
+    if (key === "case2") return 2;
+    if (key === "woodenCase" || key === "resource" || BOXES[key]?.possibleDrops.includes("raw")) return 3;
+    return 4;
+  };
+
   const boxes = [...byBox.entries()]
     .map(([box, items]) => scoreBox(box, items, values))
-    .sort((a, b) => b.opens - a.opens);
+    .sort((a, b) => getBoxOrder(a.box) - getBoxOrder(b.box) || b.opens - a.opens);
 
   const totalOpens = openings.length;
   const totalValue = boxes.reduce((s, b) => s + b.actualValue, 0);

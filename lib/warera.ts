@@ -265,7 +265,7 @@ export async function getBoxMarketPrices(
 export async function getRecentItemTransactions(
   apiKey: string,
   itemCode: string,
-  limit = 20,
+  limit = 50,
 ): Promise<MarketTransactionItem[]> {
   try {
     const input = { itemCode, limit, transactionType: "itemMarket", direction: "forward" };
@@ -294,7 +294,7 @@ export async function getRecentItemTransactions(
 
 /**
  * Resolves market Gold prices for gear/weapons by querying recent itemMarket transactions.
- * Calculates arithmetic mean price across up to 20 recent sales.
+ * Calculates a robust 10% trimmed mean price across up to 50 recent sales to eliminate outlier spike trades.
  */
 export async function getGearMarketPrices(
   apiKey: string,
@@ -321,10 +321,18 @@ export async function getGearMarketPrices(
     const batch = toFetch.slice(i, i + chunkSize);
     await Promise.all(
       batch.map(async (code) => {
-        const txs = await getRecentItemTransactions(apiKey, code, 20);
+        const txs = await getRecentItemTransactions(apiKey, code, 50);
         if (txs.length > 0) {
-          const sum = txs.reduce((s, tx) => s + tx.unitPrice, 0);
-          const mean = Number((sum / txs.length).toFixed(3));
+          const prices = txs.map((t) => t.unitPrice).filter((p) => p > 0).sort((a, b) => a - b);
+          let mean = 0;
+          if (prices.length >= 10) {
+            // Trim outer 10% on each end to discard anomalous whale buys or fire-sale transfers
+            const trimCount = Math.max(1, Math.floor(prices.length * 0.1));
+            const trimmed = prices.slice(trimCount, prices.length - trimCount);
+            mean = Number((trimmed.reduce((s, p) => s + p, 0) / trimmed.length).toFixed(3));
+          } else if (prices.length > 0) {
+            mean = Number((prices.reduce((s, p) => s + p, 0) / prices.length).toFixed(3));
+          }
           gearMarketPriceCache.set(code, { price: mean, expires: now + 1800_000 });
           result[code] = mean;
         } else {

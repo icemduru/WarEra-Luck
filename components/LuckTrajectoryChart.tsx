@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { TrendingUp, Activity } from "lucide-react";
 import type { TrajectoryPoint } from "@/lib/luck";
+import { formatItemName } from "@/lib/baseline";
 
 interface Props {
   trajectory: TrajectoryPoint[];
@@ -186,7 +187,7 @@ export default function LuckTrajectoryChart({ trajectory }: Props) {
                 : `${hoveredPoint.delta.toFixed(1)} Gold below odds`}
             </div>
             <div style={{ color: "#cbd5e1", marginTop: "4px", fontSize: "11px" }}>
-              Drop: <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{hoveredPoint.itemCode}</span> ({hoveredPoint.rarity})
+              Drop: <span style={{ fontWeight: 600 }}>{formatItemName(hoveredPoint.itemCode)}</span> ({hoveredPoint.rarity})
             </div>
           </div>
         )}

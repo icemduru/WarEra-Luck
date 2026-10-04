@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, AlertTriangle, Box as BoxIcon, Sparkles } from "lucide-react";
-import { RARITY_COLORS, RARITY_LABEL, getItemFigure } from "@/lib/baseline";
+import { RARITY_COLORS, RARITY_LABEL, getItemFigure, formatItemName } from "@/lib/baseline";
 import type { BoxResult } from "@/lib/luck";
 import { RARITY_ORDER } from "@/lib/stats";
 import OrderBookModal from "./OrderBookModal";
@@ -346,7 +346,7 @@ export default function CaseBreakdownPanel({ box }: Props) {
                 title="Click to inspect live WarEra market orders & recent sales"
               >
                 {box.bestDrop.quantity > 1 ? `${box.bestDrop.quantity}× ` : ""}
-                {box.bestDrop.itemCode}
+                {formatItemName(box.bestDrop.itemCode)}
               </button>{" "}
               ({box.bestDrop.rarity}) ·{" "}
               <strong style={{ color: "#34d399", fontFamily: "monospace" }}>
@@ -371,7 +371,7 @@ export default function CaseBreakdownPanel({ box }: Props) {
                 title="Click to inspect live WarEra market orders & recent sales"
               >
                 {box.worstDrop.quantity > 1 ? `${box.worstDrop.quantity}× ` : ""}
-                {box.worstDrop.itemCode}
+                {formatItemName(box.worstDrop.itemCode)}
               </button>{" "}
               ({box.worstDrop.goldValue.toFixed(2)} Gold)
             </div>

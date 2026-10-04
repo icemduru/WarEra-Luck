@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Package, ExternalLink } from "lucide-react";
-import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES } from "@/lib/baseline";
+import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES, formatItemName } from "@/lib/baseline";
 import type { ItemSummary } from "@/lib/luck";
 import OrderBookModal from "./OrderBookModal";
 
@@ -56,16 +56,16 @@ export default function ItemMatrix({ items }: Props) {
                       ? color
                       : "var(--border-subtle)",
                 }}
-                title={`Click to check live market orders for ${item.code}`}
+                title={`Click to check live market orders for ${formatItemName(item.code)}`}
               >
                 {figureImg ? (
-                  <img src={figureImg} alt={item.code} className="matrix-thumb" />
+                  <img src={figureImg} alt={formatItemName(item.code)} className="matrix-thumb" />
                 ) : (
                   <div style={{ width: "48px", height: "48px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px" }}>
                     📦
                   </div>
                 )}
-                <div className="matrix-name">{item.code}</div>
+                <div className="matrix-name">{formatItemName(item.code)}</div>
                 <div className="matrix-count">
                   {item.count > 1 ? `${item.count}×` : "1×"}
                   {item.totalQuantity > item.count && (

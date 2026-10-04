@@ -13,7 +13,7 @@ import {
   Shield,
   Zap,
 } from "lucide-react";
-import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES } from "@/lib/baseline";
+import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES, formatItemName } from "@/lib/baseline";
 import type { DetailedOpening } from "@/lib/luck";
 import OrderBookModal from "./OrderBookModal";
 
@@ -43,6 +43,7 @@ export default function HistoryExplorer({ history }: Props) {
       result = result.filter(
         (o) =>
           o.itemCode.toLowerCase().includes(q) ||
+          formatItemName(o.itemCode).toLowerCase().includes(q) ||
           o.box.toLowerCase().includes(q) ||
           (o.skills && Object.keys(o.skills).some((k) => k.toLowerCase().includes(q))),
       );
@@ -348,9 +349,9 @@ export default function HistoryExplorer({ history }: Props) {
                             textAlign: "left",
                             textDecoration: "underline",
                           }}
-                          title={`Click to inspect live market orders & sales for ${drop.itemCode}`}
+                          title={`Click to inspect live market orders & sales for ${formatItemName(drop.itemCode)}`}
                         >
-                          {drop.itemCode}
+                          {formatItemName(drop.itemCode)}
                         </button>
                       </div>
                     </td>
@@ -492,7 +493,7 @@ export default function HistoryExplorer({ history }: Props) {
                         fontSize: "12px",
                         cursor: "pointer",
                       }}
-                      title={`Click to view live orders: ${drop.itemCode} (${drop.rarity})`}
+                      title={`Click to view live orders: ${formatItemName(drop.itemCode)} (${drop.rarity})`}
                     >
                       {figureImg && (
                         <img
@@ -502,7 +503,7 @@ export default function HistoryExplorer({ history }: Props) {
                         />
                       )}
                       <span style={{ color: drop.isRarePlus ? color : "#cbd5e1", fontWeight: 600 }}>
-                        {drop.itemCode}
+                        {formatItemName(drop.itemCode)}
                       </span>
                       {drop.quantity > 1 && (
                         <span style={{ color: "#94a3b8", fontSize: "10px" }}>×{drop.quantity}</span>

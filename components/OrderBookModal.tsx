@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, TrendingUp, ShoppingBag, History, Sparkles, Loader2 } from "lucide-react";
-import { getItemFigure } from "@/lib/baseline";
+import { getItemFigure, formatItemName } from "@/lib/baseline";
 import type { MarketTransactionItem } from "@/lib/warera";
 
 interface Order {
@@ -120,7 +120,7 @@ export default function OrderBookModal({ itemCode, onClose, apiKey }: Props) {
             {figure ? (
               <img
                 src={figure}
-                alt={itemCode}
+                alt={formatItemName(itemCode)}
                 style={{ width: "38px", height: "38px", objectFit: "contain" }}
               />
             ) : (
@@ -129,7 +129,7 @@ export default function OrderBookModal({ itemCode, onClose, apiKey }: Props) {
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#f8fafc", margin: 0 }}>
-                  {itemCode}
+                  {formatItemName(itemCode)}
                 </h3>
                 {meanPrice !== null && (
                   <span
@@ -335,12 +335,12 @@ export default function OrderBookModal({ itemCode, onClose, apiKey }: Props) {
           {!loading && !error && activeTab === "transactions" && (
             <div>
               <div style={{ fontSize: "12px", color: "#94a3b8", marginBottom: "12px" }}>
-                Actual completed sales for <strong>{itemCode}</strong> on WarEra marketplace:
+                Actual completed sales for <strong>{formatItemName(itemCode)}</strong> on WarEra marketplace:
               </div>
 
               {transactions.length === 0 ? (
                 <div style={{ padding: "30px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                  No recent marketplace transactions found for {itemCode}.
+                  No recent marketplace transactions found for {formatItemName(itemCode)}.
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>

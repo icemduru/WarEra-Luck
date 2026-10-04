@@ -122,12 +122,26 @@ export const KNOWN_ITEM_FIGURES: Record<string, string> = {
   paper: "/figures/paper.png",
   petroleum: "/figures/petroleum.png",
   pill: "/figures/pill.png",
+  cocaine: "/figures/pill.png",
   plant: "/figures/plant.png",
+  coca: "/figures/plant.png",
   scraps: "/figures/scraps.png",
   steak: "/figures/steak.png",
   steel: "/figures/steel.png",
   wood: "/figures/wood.png",
 };
+
+/**
+ * Maps raw API item codes to clean, friendly display names.
+ * Translates sensitive or internal game codes (e.g. coca -> Mysterious Plant, cocaine -> Pill).
+ */
+export function formatItemName(code: string | null | undefined): string {
+  if (!code) return "";
+  const lower = code.toLowerCase();
+  if (lower === "coca" || lower === "plant") return "Mysterious Plant";
+  if (lower === "cocaine" || lower === "pill") return "Pill";
+  return code;
+}
 
 /** Get the image URL for an item code, or return null if not directly known */
 export function getItemFigure(code: string): string | null {

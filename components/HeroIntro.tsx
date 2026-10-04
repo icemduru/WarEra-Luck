@@ -28,15 +28,15 @@ export default function HeroIntro() {
             <div className="hero-highlights">
               <div className="hero-tag">
                 <TrendingUp size={13} color="#10b981" />
-                <span>Live Scrap-Equivalence Math</span>
+                <span>Live Market Gold Math</span>
               </div>
               <div className="hero-tag">
                 <BarChart2 size={13} color="#3b82f6" />
-                <span>Chi-Square Odds Verification</span>
+                <span>Official Odds Verification</span>
               </div>
               <div className="hero-tag">
                 <Zap size={13} color="#f59e0b" />
-                <span>Full Rolled Stats & History Feed</span>
+                <span>5,000-Run Monte Carlo Simulation</span>
               </div>
             </div>
           </div>

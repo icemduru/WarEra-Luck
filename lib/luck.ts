@@ -222,7 +222,7 @@ export function classifyTransaction(
   const moments = unitMoments(box);
   const expectedScraps = moments.mean;
   const expectedGold = getBoxExpectedGoldUnit(box, values);
-  const isRarePlus = ["rare", "epic", "legendary", "mythic"].includes(rarity);
+  const isRarePlus = ["epic", "legendary", "mythic"].includes(rarity);
 
   return {
     id: tx._id,
@@ -416,10 +416,19 @@ export function runBoxSimulation(
   const results = new Float64Array(simulationsCount);
   let belowOrEqual = 0;
 
+  // Deterministic seeded PRNG (Mulberry32) ensures consistent simulation results across runs for identical data
+  let sState = (opens * 1664525 + boxKey.split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 1013904223)) >>> 0;
+  const nextRand = () => {
+    sState = (sState + 0x6d2b79f5) | 0;
+    let t = Math.imul(sState ^ (sState >>> 15), 1 | sState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
   for (let s = 0; s < simulationsCount; s++) {
     let sum = 0;
     for (let i = 0; i < opens; i++) {
-      const rand = Math.random();
+      const rand = nextRand();
       for (let c = 0; c < cdf.length; c++) {
         if (rand <= cdf[c].threshold || c === cdf.length - 1) {
           const entry = cdf[c];
@@ -427,7 +436,7 @@ export function runBoxSimulation(
             sum += entry.resVal ?? 0;
           } else {
             const items = tierItemPrices[entry.tier] || [tierValues[entry.tier as Rarity] ?? 1.5];
-            const chosen = items[Math.floor(Math.random() * items.length)];
+            const chosen = items[Math.floor(nextRand() * items.length)];
             sum += chosen;
           }
           break;
@@ -527,10 +536,11 @@ function scoreBox(
   const sorted = [...openings].sort(
     (a, b) => b.goldValue - a.goldValue || b.scrapValue - a.scrapValue,
   );
-  const rareTiers = new Set(["rare", "epic", "legendary", "mythic"]);
-  const rarePlusActual = openings.filter((o) => rareTiers.has(o.rarity)).length;
+  // High-tier jackpot drops: strictly Epic, Legendary, and Mythic
+  const highTiers = new Set(["epic", "legendary", "mythic"]);
+  const rarePlusActual = openings.filter((o) => highTiers.has(o.rarity)).length;
   const rarePlusExpected =
-    n * Object.entries(rates).reduce((s, [r, p]) => (rareTiers.has(r) ? s + p : s), 0);
+    n * Object.entries(rates).reduce((s, [r, p]) => (highTiers.has(r) ? s + p : s), 0);
 
   const exactBoxCount = openings.filter((o) => o.boxIsExact).length;
 

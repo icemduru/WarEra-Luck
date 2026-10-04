@@ -204,8 +204,8 @@ export default function SearchBox({
               </span>
             ) : (
               <span>
-                <strong>Shared key notice:</strong> By default, this tool uses a shared API key. Because WarEra enforces a rate limit of <strong>200 requests per minute per token</strong>, shared traffic can trigger rate limits.
-                We <strong>strongly suggest</strong> providing your own API key: in the game, open <strong>Profile &gt; Settings</strong>, and scroll all the way down to find your key.
+                <strong>Community key notice:</strong> By default, this tool uses the community API key provided by player <strong>inter</strong>. Because WarEra enforces a rate limit of <strong>200 requests per minute per token</strong>, high traffic can trigger rate limits.
+                We suggest providing your own personal API key for dedicated rate limits: in the game, open <strong>Profile &gt; Settings</strong>, and scroll all the way down to find your key.
               </span>
             )}
           </div>

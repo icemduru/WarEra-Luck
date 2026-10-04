@@ -137,6 +137,13 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
             <span>75 (Lucky)</span>
             <span>100 (Blessed)</span>
           </div>
+
+          <div style={{ marginTop: "10px", fontSize: "11px", color: "var(--text-dim)", display: "flex", alignItems: "center", gap: "5px" }}>
+            <Coins size={12} color="#fbbf24" style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Live Dynamic Valuation:</strong> Luck scores update dynamically with active marketplace trading prices across WarEra item exchanges.
+            </span>
+          </div>
         </div>
       </div>
 
@@ -194,10 +201,10 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
         )}
 
         <div className="stat-tile">
-          <div className="stat-tile-label">Rare+ Drops (Epic, Leg, Mythic)</div>
+          <div className="stat-tile-label">High-Tier Drops (Epic, Leg, Mythic)</div>
           <div className="stat-tile-value">{rareCount.toLocaleString()}</div>
           <div className="stat-tile-sub">
-            Expected: ~{rareExpected.toFixed(0)} pulls
+            Expected: ~{rareExpected.toFixed(1)} pulls
           </div>
         </div>
       </div>

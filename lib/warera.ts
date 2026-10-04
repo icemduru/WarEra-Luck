@@ -294,7 +294,7 @@ export async function getRecentItemTransactions(
 
 /**
  * Resolves market Gold prices for gear/weapons by querying recent itemMarket transactions.
- * Calculates a robust 10% trimmed mean price across up to 50 recent sales to eliminate outlier spike trades.
+ * Calculates a robust 5% trimmed mean price across up to 50 recent sales to eliminate outlier spike trades.
  */
 export async function getGearMarketPrices(
   apiKey: string,
@@ -326,8 +326,8 @@ export async function getGearMarketPrices(
           const prices = txs.map((t) => t.unitPrice).filter((p) => p > 0).sort((a, b) => a - b);
           let mean = 0;
           if (prices.length >= 10) {
-            // Trim outer 10% on each end to discard anomalous whale buys or fire-sale transfers
-            const trimCount = Math.max(1, Math.floor(prices.length * 0.1));
+            // Trim outer 5% on each end to discard anomalous whale buys or fire-sale transfers
+            const trimCount = Math.max(1, Math.floor(prices.length * 0.05));
             const trimmed = prices.slice(trimCount, prices.length - trimCount);
             mean = Number((trimmed.reduce((s, p) => s + p, 0) / trimmed.length).toFixed(3));
           } else if (prices.length > 0) {

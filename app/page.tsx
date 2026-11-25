@@ -8,6 +8,7 @@ import PlayerHeaderCard from "@/components/PlayerHeaderCard";
 import LuckTrajectoryChart from "@/components/LuckTrajectoryChart";
 import StreaksAndDroughts from "@/components/StreaksAndDroughts";
 import CaseBreakdownPanel from "@/components/CaseBreakdownPanel";
+import ToolboxLuckCard from "@/components/ToolboxLuckCard";
 import HistoryExplorer from "@/components/HistoryExplorer";
 import ItemMatrix from "@/components/ItemMatrix";
 import MathExplainer from "@/components/MathExplainer";
@@ -308,12 +309,12 @@ export default function Home() {
         )}
 
         {/* Small Sample Warning */}
-        {report && report.totalOpens < 300 && (
+        {report && report.totalOpens > 0 && report.totalOpens < 300 && (
           <div className="alert-box warn">
             <span style={{ fontSize: "18px" }}>⚖️</span>
             <div>
               <strong>Preliminary sample size:</strong> This account only has{" "}
-              {report.totalOpens.toLocaleString()} case openings on record. The Law of Large
+              {report.totalOpens.toLocaleString()} Gear Case openings on record. The Law of Large
               Numbers requires ~300 openings for variance to settle into a conclusive verdict.
             </div>
           </div>
@@ -329,12 +330,15 @@ export default function Home() {
             <LuckTrajectoryChart trajectory={report.trajectory} />
 
             {/* Streaks & Droughts Analytics */}
-            <StreaksAndDroughts streaks={report.streaks} />
+            {report.totalOpens > 0 && <StreaksAndDroughts streaks={report.streaks} />}
 
-            {/* Case Breakdown Panels */}
+            {/* Case Breakdown Panels (Green & Elite) */}
             {report.boxes.map((box) => (
               <CaseBreakdownPanel key={box.box} box={box} />
             ))}
+
+            {/* Separate Toolbox Luck Score */}
+            <ToolboxLuckCard toolbox={report.toolboxReport} />
 
             {/* Detailed Openings History Explorer */}
             <HistoryExplorer history={report.history} />

@@ -13,7 +13,7 @@ import {
   Shield,
   Zap,
 } from "lucide-react";
-import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES, formatItemName } from "@/lib/baseline";
+import { RARITY_COLORS, RARITY_LABEL, getItemFigure, formatItemName } from "@/lib/baseline";
 import type { DetailedOpening } from "@/lib/luck";
 import OrderBookModal from "./OrderBookModal";
 
@@ -59,20 +59,23 @@ export default function HistoryExplorer({ history }: Props) {
 
     if (selectedType !== "all") {
       if (selectedType === "gear") {
-        result = result.filter((o) => o.itemType !== "raw" && o.itemType !== "product");
-      } else if (selectedType === "resource") {
-        result = result.filter((o) => o.itemType === "raw" || o.itemType === "product");
+        result = result.filter((o) => o.itemType !== "tool" && o.box !== "toolbox");
+      } else if (selectedType === "tool") {
+        result = result.filter((o) => o.itemType === "tool" || o.box === "toolbox");
       }
     }
+
+    const scoreMetric = (o: DetailedOpening) =>
+      o.goldValue > 0 ? o.goldValue : (o.productionValue ?? 0);
 
     if (sortBy === "newest") {
       result.sort((a, b) => new Date(b.openedAt).getTime() - new Date(a.openedAt).getTime());
     } else if (sortBy === "oldest") {
       result.sort((a, b) => new Date(a.openedAt).getTime() - new Date(b.openedAt).getTime());
     } else if (sortBy === "value_desc") {
-      result.sort((a, b) => b.scrapValue - a.scrapValue);
+      result.sort((a, b) => scoreMetric(b) - scoreMetric(a));
     } else if (sortBy === "value_asc") {
-      result.sort((a, b) => a.scrapValue - b.scrapValue);
+      result.sort((a, b) => scoreMetric(a) - scoreMetric(b));
     }
 
     return result;
@@ -99,6 +102,7 @@ export default function HistoryExplorer({ history }: Props) {
       items: DetailedOpening[];
       totalScraps: number;
       totalGold: number;
+      totalProduction: number;
       rareCount: number;
     }[] = [];
 
@@ -132,6 +136,7 @@ export default function HistoryExplorer({ history }: Props) {
   function buildSessionGroup(items: DetailedOpening[]) {
     const totalScraps = items.reduce((s, o) => s + o.scrapValue, 0);
     const totalGold = items.reduce((s, o) => s + o.goldValue, 0);
+    const totalProduction = items.reduce((s, o) => s + (o.productionValue ?? 0), 0);
     const rareCount = items.filter((o) => o.isRarePlus).length;
     return {
       id: items[0].id,
@@ -140,6 +145,7 @@ export default function HistoryExplorer({ history }: Props) {
       items,
       totalScraps: Math.round(totalScraps),
       totalGold: Number(totalGold.toFixed(2)),
+      totalProduction,
       rareCount,
     };
   }
@@ -147,7 +153,7 @@ export default function HistoryExplorer({ history }: Props) {
 
   // Export CSV
   function exportCSV() {
-    const headers = ["ID", "Box", "ItemCode", "Quantity", "Rarity", "ItemType", "ScrapValue", "GoldValue", "Date", "Skills"];
+    const headers = ["ID", "Box", "ItemCode", "Quantity", "Rarity", "ItemType", "ScrapValue", "GoldValue", "Production", "Date", "Skills"];
     const rows = filtered.map((o) => [
       o.id,
       o.box,
@@ -157,6 +163,7 @@ export default function HistoryExplorer({ history }: Props) {
       o.itemType ?? "",
       o.scrapValue.toFixed(1),
       o.goldValue.toFixed(2),
+      o.productionValue !== undefined ? String(o.productionValue) : "",
       o.openedAt,
       o.skills ? JSON.stringify(o.skills).replace(/"/g, '""') : "",
     ]);
@@ -250,7 +257,7 @@ export default function HistoryExplorer({ history }: Props) {
             <option value="all">All Boxes</option>
             <option value="case1">Green Case (case1)</option>
             <option value="case2">Elite Case (case2)</option>
-            <option value="woodenCase">Wooden Case (resources)</option>
+            <option value="toolbox">Toolbox (toolbox)</option>
           </select>
 
           {/* Rarity filter */}
@@ -282,7 +289,7 @@ export default function HistoryExplorer({ history }: Props) {
           >
             <option value="all">All Drop Types</option>
             <option value="gear">Equipment & Weapons</option>
-            <option value="resource">Resource Stacks</option>
+            <option value="tool">Tools (Production)</option>
           </select>
 
           {/* Sort By */}
@@ -324,6 +331,7 @@ export default function HistoryExplorer({ history }: Props) {
               {paginated.map((drop) => {
                 const color = RARITY_COLORS[drop.rarity] || "#94a3b8";
                 const figureImg = getItemFigure(drop.itemCode);
+                const isTool = drop.itemType === "tool" || drop.box === "toolbox";
 
                 return (
                   <tr key={drop.id}>
@@ -336,23 +344,32 @@ export default function HistoryExplorer({ history }: Props) {
                             style={{ width: "22px", height: "22px", objectFit: "contain" }}
                           />
                         ) : null}
-                        <button
-                          type="button"
-                          onClick={() => setSelectedItem(drop.itemCode)}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            padding: 0,
-                            cursor: "pointer",
-                            fontWeight: 700,
-                            color: "#f8fafc",
-                            textAlign: "left",
-                            textDecoration: "underline",
-                          }}
-                          title={`Click to inspect live market orders & sales for ${formatItemName(drop.itemCode)}`}
-                        >
-                          {formatItemName(drop.itemCode)}
-                        </button>
+                        {isTool ? (
+                          <span
+                            style={{ fontWeight: 700, color: "#f8fafc" }}
+                            title="Non-tradable tool (Toolbox drop)"
+                          >
+                            {formatItemName(drop.itemCode)}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedItem(drop.itemCode)}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              padding: 0,
+                              cursor: "pointer",
+                              fontWeight: 700,
+                              color: "#f8fafc",
+                              textAlign: "left",
+                              textDecoration: "underline",
+                            }}
+                            title={`Click to inspect live market orders & sales for ${formatItemName(drop.itemCode)}`}
+                          >
+                            {formatItemName(drop.itemCode)}
+                          </button>
+                        )}
                       </div>
                     </td>
                     <td>
@@ -375,9 +392,20 @@ export default function HistoryExplorer({ history }: Props) {
                     </td>
                     <td>
                       <div style={{ fontFamily: "monospace", fontSize: "13px" }}>
-                        <span style={{ color: "#fbbf24", fontWeight: 700 }}>
-                          +{drop.goldValue.toFixed(2)} Gold
-                        </span>
+                        {isTool ? (
+                          <div>
+                            <span style={{ color: "#34d399", fontWeight: 700 }}>
+                              +{drop.productionValue ?? 0} Prod
+                            </span>
+                            <div style={{ fontSize: "10px", color: "var(--text-dim)" }}>
+                              Non-tradable
+                            </div>
+                          </div>
+                        ) : (
+                          <span style={{ color: "#fbbf24", fontWeight: 700 }}>
+                            +{drop.goldValue.toFixed(2)} Gold
+                          </span>
+                        )}
                       </div>
                     </td>
 
@@ -467,9 +495,16 @@ export default function HistoryExplorer({ history }: Props) {
                       ✨ {session.rareCount} Rare+ Pull{session.rareCount > 1 ? "s" : ""}
                     </span>
                   )}
-                  <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "monospace" }}>
-                    +{session.totalGold.toFixed(1)} Gold
-                  </span>
+                  {session.totalGold > 0 && (
+                    <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "monospace" }}>
+                      +{session.totalGold.toFixed(1)} Gold
+                    </span>
+                  )}
+                  {session.totalProduction > 0 && (
+                    <span style={{ color: "#34d399", fontWeight: 700, fontFamily: "monospace" }}>
+                      +{session.totalProduction} Prod
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -478,10 +513,13 @@ export default function HistoryExplorer({ history }: Props) {
                 {session.items.map((drop) => {
                   const color = RARITY_COLORS[drop.rarity] || "#94a3b8";
                   const figureImg = getItemFigure(drop.itemCode);
+                  const isTool = drop.itemType === "tool" || drop.box === "toolbox";
                   return (
                     <div
                       key={drop.id}
-                      onClick={() => setSelectedItem(drop.itemCode)}
+                      onClick={() => {
+                        if (!isTool) setSelectedItem(drop.itemCode);
+                      }}
                       style={{
                         display: "flex",
                         alignItems: "center",
@@ -491,9 +529,13 @@ export default function HistoryExplorer({ history }: Props) {
                         background: "rgba(11, 15, 23, 0.8)",
                         border: `1px solid ${drop.isRarePlus ? color : "rgba(255, 255, 255, 0.06)"}`,
                         fontSize: "12px",
-                        cursor: "pointer",
+                        cursor: isTool ? "default" : "pointer",
                       }}
-                      title={`Click to view live orders: ${formatItemName(drop.itemCode)} (${drop.rarity})`}
+                      title={
+                        isTool
+                          ? `${formatItemName(drop.itemCode)} (${drop.rarity}) · +${drop.productionValue ?? 0} Production (Non-tradable)`
+                          : `Click to view live orders: ${formatItemName(drop.itemCode)} (${drop.rarity})`
+                      }
                     >
                       {figureImg && (
                         <img

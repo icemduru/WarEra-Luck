@@ -106,54 +106,49 @@
       },
       "conditionalValueSamples": 23
     },
-    "woodenCase": {
-      "name": "Wooden Case",
-      "shortName": "Wooden",
+    "toolbox": {
+      "name": "Toolbox",
+      "shortName": "Toolbox",
       "rarity": "legendary",
       "source": "published",
       "rates": {
-        "common": 0.65,
-        "uncommon": 0.2,
-        "rare": 0.13,
-        "epic": 0.02,
-        "legendary": 0.0,
-        "mythic": 0.0
+        "common": 0.35,
+        "uncommon": 0.37,
+        "rare": 0.2,
+        "epic": 0.065,
+        "legendary": 0.013,
+        "mythic": 0.002
       },
-      "evidence": "Read off the in-game case screen. NOT exposed anywhere in the API. Confirmed independently: our 1401-opening crawl of resource drops gave 63.81 / 20.27 / 13.99 / 1.93, which is statistically indistinguishable from these rates (chi-square 1.45, df 3, p = 0.69).",
+      "evidence": "Published in-game Toolbox drop rates. Tools are non-tradable and roll random Production skill boosts per tier (common 3-6, uncommon 7-12, rare 13-20, epic 21-30, legendary 31-45, mythic 46-65).",
       "possibleDrops": [
-        "raw",
-        "product"
+        "tool"
       ],
-      "sampleSize": 1401,
       "conditionalValue": {
         "common": {
-          "mean": 18.917,
-          "variance": 46.1
+          "mean": 4.5,
+          "variance": 1.25
         },
         "uncommon": {
-          "mean": 39.8,
-          "variance": 201.843
+          "mean": 9.5,
+          "variance": 2.917
         },
         "rare": {
-          "mean": 42.82,
-          "variance": 279.559
+          "mean": 16.5,
+          "variance": 5.25
         },
         "epic": {
-          "mean": 78.934,
-          "variance": 3062.622
+          "mean": 25.5,
+          "variance": 8.25
+        },
+        "legendary": {
+          "mean": 38.0,
+          "variance": 18.667
+        },
+        "mythic": {
+          "mean": 55.5,
+          "variance": 33.25
         }
-      },
-      "conditionalValueSamples": 1366
+      }
     }
-  },
-  "resourceBoxAttribution": {
-    "box": "woodenCase",
-    "confidence": "high",
-    "reasoning": [
-      "case1 and case2 only ever drop the 36 gear+weapon items (30 equipment + 6 weapons). This exactly matches the '36 unique items' figure independently reported by warerastats.io.",
-      "The 20 resource types observed are a completely disjoint set: the 9 raw and 12 product items minus scraps (which is never dropped from a box).",
-      "Expected value test: those drops average 6.71 gold while woodenCase trades at 6.56 gold, i.e. +2.3% ROI. That is the same razor-thin break-even the published case economics describe, and it matches woodenCase rather than any other box."
-    ],
-    "howToVerify": "Open a woodenCase in-game and inspect the resulting transaction: itemCode will be the resource, with no nested item."
   }
 }

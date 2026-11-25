@@ -42,13 +42,13 @@ export default function MathExplainer() {
       {open && (
         <div style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid var(--border-subtle)", fontSize: "14px", color: "var(--text-muted)", lineHeight: "1.65" }}>
           <p style={{ marginBottom: "12px" }}>
-            <strong>1. True Market Gold Valuation:</strong> Every drop is valued in <strong>Gold</strong> using live WarEra marketplace prices:
-            weapons and equipment are evaluated using the arithmetic mean of recent sales on the public <code>itemMarket</code>, while Wooden Case resources (steel, iron, food, ammo) are priced via live <code>itemTrading.getPrices</code>.
+            <strong>1. True Market Gold Valuation (Gear Cases):</strong> Every Green Case and Elite Case drop is valued in <strong>Gold</strong> using live WarEra marketplace prices:
+            weapons and equipment are evaluated using a 5% trimmed mean of the latest 50 sales on the public <code>itemMarket</code> (with dismantle scrap floor fallback). Retired Wooden Cases have been removed from scoring.
           </p>
 
           <p style={{ marginBottom: "12px" }}>
             <strong>2. Expected Odds Baseline in Market Gold:</strong>
-            The expected yield for each case is calculated by weighting the real average market price of each rarity tier by its official published probability:
+            The expected yield for each Gear Case is calculated by weighting the real average market price of each rarity tier by its official published probability:
             <br />
             <code style={{ background: "#0f172a", padding: "2px 6px", borderRadius: "4px", color: "#93c5fd" }}>
               E[Gold] = Σ P(tier) · MeanMarketPrice(tier)
@@ -58,24 +58,22 @@ export default function MathExplainer() {
           </p>
 
           <p style={{ marginBottom: "12px" }}>
-            <strong>3. How Your Overall Luck Score (0 – 100) is Calculated:</strong>
-            Your Luck Score is an empirical <strong>portfolio percentile rank</strong>. A score of <strong>92</strong> means that out of 100 players who opened the exact same mix of boxes you did (e.g. 600 Green Cases + 20 Elite Cases + 30 Wooden Cases), your total market Gold outcome beat 92 of them.
-            <br />
-            To calculate this authentically, the engine runs a <strong>Unified Portfolio Monte Carlo Simulation (4,000 trials)</strong>. Instead of naively averaging box counts (which would allow cheap 0.5-Gold wooden crates to dilute a high-tier jackpot), the simulation generates 4,000 full player outcomes across your entire inventory of opened cases using official game drop probabilities and live item market prices. Your actual total Gold payout is then ranked against all 4,000 simulated players.
+            <strong>3. How Your Main Gear Luck Score (0 – 100) is Calculated:</strong>
+            Your main Luck Score covers <strong>Green Cases and Elite Cases</strong> as an empirical <strong>portfolio percentile rank</strong>. A score of <strong>92</strong> means that out of 100 players who opened the exact same mix of Green and Elite boxes you did, your total market Gold outcome beat 92 of them via our <strong>Unified Portfolio Monte Carlo Simulation (4,000 trials)</strong>.
           </p>
 
           <p style={{ marginBottom: "12px" }}>
-            <strong>4. Box-by-Box Breakdown & Median Brackets:</strong>
-            Individual case cards (Green, Elite, Wooden) also run dedicated 5,000-trial simulations to show your specific performance per case type, providing the true median Gold payout and 80% outcome range (P10 to P90).
+            <strong>4. Separate Toolbox Luck Score (Non-Tradable Production Simulation):</strong>
+            Because Toolbox tools are <strong>non-tradable</strong> on the marketplace and dismantle scrap values are not exact, they cannot be priced in Gold. Instead, Toolbox openings are scored in a dedicated section below using a <strong>5,000-run Monte Carlo simulation of rolled Production skill points</strong> across official Toolbox odds (35% Common 3–6 · 37% Uncommon 7–12 · 20% Rare 13–20 · 6.5% Epic 21–30 · 1.3% Leg 31–45 · 0.2% Mythic 46–65). Have feedback or ideas on improving Toolbox scoring? Write to <strong>inter</strong> in the game!
           </p>
 
           <p style={{ marginBottom: "12px" }}>
             <strong>5. Unopened Box Market Value (Informational):</strong>
-            We query the live order book (<code>tradingOrder.getTopOrders</code>) to calculate how much Gold you would have received if you had sold the unopened boxes directly to market buyers, kept strictly separate from your odds-based luck score.
+            We query the live order book (<code>tradingOrder.getTopOrders</code>) to calculate how much Gold you would have received if you had sold your unopened Green &amp; Elite boxes directly to market buyers, kept strictly separate from your odds-based luck score.
           </p>
 
           <p>
-            <strong>6. Profile "Career Cases Opened" vs. Total Openings:</strong> In WarEra, the in-game profile leaderboard ranking stat (<em>Career Cases Opened</em>) strictly counts <strong>Gear Cases (Green Cases and Elite Cases)</strong>. It completely ignores Wooden Cases (resource crates). Our inspector scans your entire on-chain transaction ledger, analyzing your Green Cases, Elite Cases, and Wooden Cases individually and in combination.
+            <strong>6. Profile "Career Cases Opened" vs. Analyzed Boxes:</strong> In WarEra, the in-game profile leaderboard ranking stat (<em>Career Cases Opened</em>) counts <strong>Gear Cases (Green Cases and Elite Cases)</strong>. Our main Luck Score follows this exact same Green + Elite scope, while retired Wooden Cases are excluded and Toolboxes are evaluated separately below.
           </p>
         </div>
       )}

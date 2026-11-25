@@ -98,10 +98,11 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Resolve real market prices for all gear/weapons from recent market transactions
+    // 3. Resolve real market prices for all tradable gear/weapons from recent market transactions
     const gearCodes = [
       ...new Set(
         rawTransactions
+          .filter((tx) => tx.itemCode !== "toolbox" && config.items[tx.item?.code ?? ""]?.type !== "tool")
           .map((tx) => tx.item?.code)
           .filter((c): c is string => typeof c === "string" && Boolean(c)),
       ),

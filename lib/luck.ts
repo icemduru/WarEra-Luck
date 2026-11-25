@@ -16,6 +16,8 @@ import {
   RESOURCE_TYPES,
   SCRAP_VALUE,
   SAMPLE_WARN,
+  TOOL_BOX,
+  TOOL_PRODUCTION_RANGES,
   unitMoments,
 } from "./baseline";
 import { chi2Sf, normalCdf, normalInv, type Rarity, RARITY_ORDER } from "./stats";
@@ -62,6 +64,8 @@ export interface DetailedOpening {
   goldValue: number;
   expectedScraps: number;
   expectedGold: number;
+  productionValue?: number;
+  expectedProduction?: number;
   isRarePlus: boolean;
 }
 
@@ -134,6 +138,38 @@ export interface BoxResult {
   simulation?: BoxSimulation | null;
 }
 
+export interface ToolboxSimulation {
+  simulationsCount: number;
+  expectedProduction: number;
+  medianProduction: number;
+  p10Production: number;
+  p90Production: number;
+  simulatedPercentile: number;
+}
+
+export interface ToolboxResult {
+  box: "toolbox";
+  name: string;
+  opens: number;
+  observed: Record<string, number>;
+  expected: Record<string, number>;
+  actualProduction: number;
+  expectedProduction: number;
+  avgProductionPerBox: number;
+  expectedAvgProductionPerBox: number;
+  zScore: number | null;
+  percentile: number | null;
+  luckScore: number | null;
+  verdict: string;
+  verdictHeadline: string;
+  reliability: "low" | "medium" | "high";
+  rarePlusActual: number;
+  rarePlusExpected: number;
+  bestDrop: DetailedOpening | null;
+  worstDrop: DetailedOpening | null;
+  simulation: ToolboxSimulation | null;
+}
+
 export interface FullLuckReport {
   playerId: string;
   profile: UserProfile | null;
@@ -151,6 +187,7 @@ export interface FullLuckReport {
   reliability: "low" | "medium" | "high";
   summary: string;
   boxes: BoxResult[];
+  toolboxReport: ToolboxResult | null;
   streaks: StreaksAnalysis;
   trajectory: TrajectoryPoint[];
   itemSummaries: ItemSummary[];
@@ -201,15 +238,50 @@ export function classifyTransaction(
   const quantity = tx.quantity ?? 1;
   const itemType = meta.type ?? nested?.type ?? null;
 
-  let box: string;
-  let boxIsExact: boolean;
-  if (nested?.code) {
-    box = tx.itemCode;
-    boxIsExact = Boolean(BOXES[box]);
-  } else {
-    box = RESOURCE_BOX;
-    boxIsExact = false;
+  // Option A: Retire discontinued Wooden Cases (resource crates) completely
+  if (
+    !nested?.code ||
+    tx.itemCode === RESOURCE_BOX ||
+    (itemType !== null && RESOURCE_TYPES.includes(itemType))
+  ) {
+    return null;
   }
+
+  const isRarePlus = ["epic", "legendary", "mythic"].includes(rarity);
+
+  // Handle Toolbox drops (non-tradable tools scored by Production stat roll)
+  if (tx.itemCode === TOOL_BOX || itemType === "tool") {
+    const range = TOOL_PRODUCTION_RANGES[rarity] ?? [3, 6];
+    const midpoint = (range[0] + range[1]) / 2;
+    const rawProd = nested?.skills?.production;
+    const productionValue =
+      typeof rawProd === "number" && Number.isFinite(rawProd) ? rawProd : midpoint;
+    const expectedProduction = unitMoments(TOOL_BOX).mean;
+
+    return {
+      id: tx._id,
+      box: TOOL_BOX,
+      boxIsExact: true,
+      itemCode: dropCode,
+      quantity,
+      rarity,
+      itemType: itemType ?? "tool",
+      skills: nested?.skills,
+      state: nested?.state,
+      maxState: nested?.maxState,
+      openedAt: tx.createdAt,
+      scrapValue: 0,
+      goldValue: 0,
+      expectedScraps: 0,
+      expectedGold: 0,
+      productionValue,
+      expectedProduction,
+      isRarePlus,
+    };
+  }
+
+  const box = tx.itemCode;
+  const boxIsExact = Boolean(BOXES[box]);
 
   const { scrapVal, goldVal } = calculateOpeningValue(
     dropCode,
@@ -222,7 +294,6 @@ export function classifyTransaction(
   const moments = unitMoments(box);
   const expectedScraps = moments.mean;
   const expectedGold = getBoxExpectedGoldUnit(box, values);
-  const isRarePlus = ["epic", "legendary", "mythic"].includes(rarity);
 
   return {
     id: tx._id,
@@ -699,6 +770,156 @@ function scoreBox(
   };
 }
 
+/* ------------------------------------------------------------ toolbox scorer */
+
+/**
+ * Runs a 5,000-trial Monte Carlo simulation for Toolbox openings using official
+ * tier odds and uniform integer Production skill rolls within each tier's bounds.
+ */
+export function runToolboxSimulation(
+  opens: number,
+  actualProduction: number,
+  simulationsCount = 5000,
+): ToolboxSimulation | null {
+  if (opens <= 0) return null;
+  const meta = BOXES[TOOL_BOX];
+  if (!meta) return null;
+
+  const cdf: Array<{ threshold: number; min: number; max: number }> = [];
+  let cum = 0;
+  for (const [tier, p] of Object.entries(meta.rates)) {
+    if (p <= 0) continue;
+    cum += p;
+    const range = TOOL_PRODUCTION_RANGES[tier as Rarity] ?? [3, 6];
+    cdf.push({ threshold: cum, min: range[0], max: range[1] });
+  }
+  if (cdf.length === 0) return null;
+
+  let sState = (opens * 1664525 + 987654321) >>> 0;
+  const nextRand = () => {
+    sState = (sState + 0x6d2b79f5) | 0;
+    let t = Math.imul(sState ^ (sState >>> 15), 1 | sState);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  const results = new Float64Array(simulationsCount);
+  let belowOrEqual = 0;
+
+  for (let s = 0; s < simulationsCount; s++) {
+    let sum = 0;
+    for (let i = 0; i < opens; i++) {
+      const rand = nextRand();
+      for (let c = 0; c < cdf.length; c++) {
+        if (rand <= cdf[c].threshold || c === cdf.length - 1) {
+          const { min, max } = cdf[c];
+          sum += min + Math.floor(nextRand() * (max - min + 1));
+          break;
+        }
+      }
+    }
+    results[s] = sum;
+    if (sum <= actualProduction) {
+      belowOrEqual++;
+    }
+  }
+
+  results.sort();
+  const medianProduction = results[Math.floor(simulationsCount * 0.5)];
+  const p10Production = results[Math.floor(simulationsCount * 0.1)];
+  const p90Production = results[Math.floor(simulationsCount * 0.9)];
+  const meanProduction = results.reduce((a, b) => a + b, 0) / simulationsCount;
+  const simulatedPercentile = Math.round((belowOrEqual / simulationsCount) * 1000) / 10;
+
+  return {
+    simulationsCount,
+    expectedProduction: Number(meanProduction.toFixed(1)),
+    medianProduction: Number(medianProduction.toFixed(1)),
+    p10Production: Number(p10Production.toFixed(1)),
+    p90Production: Number(p90Production.toFixed(1)),
+    simulatedPercentile,
+  };
+}
+
+function scoreToolbox(openings: DetailedOpening[]): ToolboxResult {
+  const meta = BOXES[TOOL_BOX];
+  const rates = meta?.rates ?? {
+    common: 0.35,
+    uncommon: 0.37,
+    rare: 0.2,
+    epic: 0.065,
+    legendary: 0.013,
+    mythic: 0.002,
+  };
+  const n = openings.length;
+
+  const counts: Record<string, number> = {};
+  for (const o of openings) {
+    counts[o.rarity] = (counts[o.rarity] ?? 0) + 1;
+  }
+
+  const expected: Record<string, number> = {};
+  for (const [rarity, rate] of Object.entries(rates)) {
+    if (rate > 0) expected[rarity] = n * rate;
+  }
+
+  const actualProduction = openings.reduce((sum, o) => sum + (o.productionValue ?? 0), 0);
+  const { mean: meanUnit, variance: varUnit } = unitMoments(TOOL_BOX);
+  const expectedProduction = n * meanUnit;
+
+  const simulation = runToolboxSimulation(n, actualProduction, 5000);
+
+  let zScore: number | null = null;
+  let percentile: number | null = null;
+  if (simulation && n >= 3) {
+    percentile = Math.max(0.0005, Math.min(0.9995, simulation.simulatedPercentile / 100));
+    zScore = normalInv(percentile);
+  } else {
+    const sd = Math.sqrt(n * varUnit);
+    if (n > 0 && sd > 0) {
+      zScore = (actualProduction - expectedProduction) / sd;
+      percentile = Math.max(0.0005, Math.min(0.9995, normalCdf(zScore)));
+    }
+  }
+
+  const highTiers = new Set(["epic", "legendary", "mythic"]);
+  const rarePlusActual = openings.filter((o) => highTiers.has(o.rarity)).length;
+  const rarePlusExpected =
+    n * Object.entries(rates).reduce((s, [r, p]) => (highTiers.has(r) ? s + p : s), 0);
+
+  const rarityRank = (r: Rarity) => RARITY_ORDER.indexOf(r);
+  const sorted = [...openings].sort(
+    (a, b) =>
+      (b.productionValue ?? 0) - (a.productionValue ?? 0) ||
+      rarityRank(b.rarity) - rarityRank(a.rarity),
+  );
+
+  const { verdict, headline } = verdictFor(percentile);
+
+  return {
+    box: "toolbox",
+    name: "Toolbox",
+    opens: n,
+    observed: counts,
+    expected,
+    actualProduction,
+    expectedProduction,
+    avgProductionPerBox: n > 0 ? actualProduction / n : 0,
+    expectedAvgProductionPerBox: meanUnit,
+    zScore,
+    percentile,
+    luckScore: percentile === null ? null : percentile * 100,
+    verdict,
+    verdictHeadline: headline,
+    reliability: reliabilityFor(n),
+    rarePlusActual,
+    rarePlusExpected,
+    bestDrop: sorted[0] ?? null,
+    worstDrop: sorted[sorted.length - 1] ?? null,
+    simulation,
+  };
+}
+
 /* ------------------------------------------------------------ full analytics */
 
 export function analyzePlayerHistory(
@@ -707,13 +928,21 @@ export function analyzePlayerHistory(
   profile: UserProfile | null,
   values?: ValueModel,
 ): FullLuckReport {
-  // Chronological sort: oldest to newest for trajectory and streak calculation
-  const chronological = [...openings].sort(
+  // Split Gear Cases (Green + Elite) from Toolbox drops so Main Score stays strictly Green + Elite
+  const toolboxOpenings = openings.filter(
+    (o) => o.box === TOOL_BOX || o.itemType === "tool",
+  );
+  const gearOpenings = openings.filter(
+    (o) => o.box !== TOOL_BOX && o.itemType !== "tool",
+  );
+
+  // Chronological sort: oldest to newest for gear trajectory and streak calculation
+  const chronological = [...gearOpenings].sort(
     (a, b) => new Date(a.openedAt).getTime() - new Date(b.openedAt).getTime(),
   );
 
   const byBox = new Map<string, DetailedOpening[]>();
-  for (const o of openings) {
+  for (const o of gearOpenings) {
     const list = byBox.get(o.box) ?? [];
     list.push(o);
     byBox.set(o.box, list);
@@ -722,18 +951,17 @@ export function analyzePlayerHistory(
   const getBoxOrder = (key: string) => {
     if (key === "case1") return 1;
     if (key === "case2") return 2;
-    if (key === "woodenCase" || key === "resource" || BOXES[key]?.possibleDrops.includes("raw")) return 3;
-    return 4;
+    return 3;
   };
 
   const boxes = [...byBox.entries()]
     .map(([box, items]) => scoreBox(box, items, values))
     .sort((a, b) => getBoxOrder(a.box) - getBoxOrder(b.box) || b.opens - a.opens);
 
-  const totalOpens = openings.length;
+  const totalOpens = gearOpenings.length;
   const totalValue = boxes.reduce((s, b) => s + b.actualValue, 0);
   const totalExpectedValue = boxes.reduce((s, b) => s + b.expectedValue, 0);
-  const totalGoldValue = openings.reduce((s, b) => s + b.goldValue, 0);
+  const totalGoldValue = gearOpenings.reduce((s, b) => s + b.goldValue, 0);
   const totalExpectedGoldValue = boxes.reduce((s, b) => s + b.expectedGoldValue, 0);
   const totalBoxesMarketCost = boxes.reduce((s, b) => s + (b.boxTotalMarketCost ?? 0), 0);
 
@@ -758,6 +986,7 @@ export function analyzePlayerHistory(
   }
 
   const { verdict, headline } = verdictFor(percentile);
+  const toolboxReport = toolboxOpenings.length > 0 ? scoreToolbox(toolboxOpenings) : null;
 
   /* Trajectory - Exclusively in Market Gold */
   let runningActual = 0;
@@ -829,7 +1058,7 @@ export function analyzePlayerHistory(
     },
   };
 
-  /* Item Inventory Matrix */
+  /* Item Inventory Matrix (Gear + Tools, keeping highest Production roll per tool code) */
   const itemMap = new Map<string, ItemSummary>();
   for (const o of openings) {
     const existing = itemMap.get(o.itemCode);
@@ -839,7 +1068,14 @@ export function analyzePlayerHistory(
       existing.totalScrapValue += o.scrapValue;
       existing.totalGoldValue += o.goldValue;
       if (o.skills && Object.keys(o.skills).length) {
-        existing.topSkills = { ...(existing.topSkills || {}), ...o.skills };
+        const merged = { ...(existing.topSkills || {}), ...o.skills };
+        if (
+          typeof existing.topSkills?.production === "number" &&
+          typeof o.skills.production === "number"
+        ) {
+          merged.production = Math.max(existing.topSkills.production, o.skills.production);
+        }
+        existing.topSkills = merged;
       }
     } else {
       itemMap.set(o.itemCode, {
@@ -856,7 +1092,11 @@ export function analyzePlayerHistory(
   }
 
   const itemSummaries = [...itemMap.values()].sort(
-    (a, b) => b.totalGoldValue - a.totalGoldValue || b.totalScrapValue - a.totalScrapValue,
+    (a, b) =>
+      b.totalGoldValue - a.totalGoldValue ||
+      b.totalScrapValue - a.totalScrapValue ||
+      (b.topSkills?.production ?? 0) - (a.topSkills?.production ?? 0) ||
+      b.count - a.count,
   );
 
   /* Newest first for default history table view */
@@ -886,6 +1126,7 @@ export function analyzePlayerHistory(
       totalGoldValue - totalExpectedGoldValue,
     ),
     boxes,
+    toolboxReport,
     streaks,
     trajectory,
     itemSummaries,

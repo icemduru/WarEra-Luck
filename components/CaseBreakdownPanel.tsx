@@ -296,24 +296,6 @@ export default function CaseBreakdownPanel({ box }: Props) {
         </div>
       )}
 
-      {/* Wooden Case Explanation Notice */}
-      {box.isResourceBox && (
-        <div
-          style={{
-            fontSize: "11px",
-            color: "#cbd5e1",
-            marginTop: "16px",
-            padding: "8px 12px",
-            background: "rgba(245, 158, 11, 0.08)",
-            borderRadius: "8px",
-            border: "1px solid rgba(245, 158, 11, 0.2)",
-            lineHeight: 1.5,
-          }}
-        >
-          💡 <strong>Wooden Case Rewards:</strong> Wooden Cases drop tradeable resources (steel, iron, food, ammo). Values shown are live market prices from <code>/itemTrading.getPrices</code>.
-        </div>
-      )}
-
       {/* Best & Worst Drop Footer */}
       {(box.bestDrop || box.worstDrop) && (
         <div

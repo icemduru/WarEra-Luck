@@ -1,27 +1,25 @@
 "use client";
 
-import { Trophy, Shield, Coins, Sparkles, AlertCircle, CheckCircle } from "lucide-react";
+import { Trophy, Wrench, Coins, Sparkles } from "lucide-react";
 import type { FullLuckReport } from "@/lib/luck";
 
 interface Props {
   report: FullLuckReport;
 }
 
-export default function PlayerHeaderCard({ report }: { report: FullLuckReport }) {
+export default function PlayerHeaderCard({ report }: Props) {
   const score = report.luckScore ?? 50;
   const isGreat = score >= 60;
   const isMid = score >= 40 && score < 60;
   const toneClass = isGreat ? "luck-great" : isMid ? "luck-mid" : "luck-poor";
   const toneTextClass = isGreat ? "great" : isMid ? "mid" : "poor";
 
-  const scrapSurplus = Math.round(report.totalValue - report.totalExpectedValue);
   const rareCount = report.boxes.reduce((s, b) => s + b.rarePlusActual, 0);
   const rareExpected = report.boxes.reduce((s, b) => s + b.rarePlusExpected, 0);
   const greenBox = report.boxes.find((b) => b.box === "case1");
   const eliteBox = report.boxes.find((b) => b.box === "case2");
-  const woodenBox = report.boxes.find((b) => b.box === "woodenCase");
   const gearOpens = (greenBox?.opens ?? 0) + (eliteBox?.opens ?? 0);
-  const woodenOpens = woodenBox?.opens ?? 0;
+  const toolboxOpens = report.toolboxReport?.opens ?? 0;
 
   return (
     <div className={`score-overview-card ${toneClass}`}>
@@ -64,6 +62,12 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
                   {report.profile?.casesOpenedRank ? ` (Rank #${report.profile.casesOpenedRank.toLocaleString()})` : ""}
                 </span>
               )}
+              {toolboxOpens > 0 && (
+                <span className="player-badge" title="Non-tradable Toolbox openings (scored separately below)">
+                  <Wrench size={11} style={{ display: "inline", marginRight: "4px" }} />
+                  {toolboxOpens.toLocaleString()} Toolboxes Opened
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -82,49 +86,45 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
           <div className={`score-number ${toneTextClass}`}>
             {report.luckScore !== null ? score.toFixed(0) : "—"}
           </div>
-          <div className="score-sublabel">Luck Score (0 - 100)</div>
+          <div className="score-sublabel">Gear Luck Score (0 - 100)</div>
           <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
-            50 = Exact statistical average
+            Green & Elite cases · 50 = avg
           </div>
         </div>
 
         <div className="verdict-info">
           <h3 className="verdict-headline">{report.verdictHeadline}</h3>
-          <p className="verdict-summary">{report.summary}</p>
+          <p className="verdict-summary">
+            {report.totalOpens > 0
+              ? report.summary
+              : "No Green or Elite Gear Cases recorded yet. Check the separate Toolbox Luck Score section below."}
+          </p>
 
-          {/* Wooden case notice callout if present */}
-          {woodenOpens > 0 && (
+          {toolboxOpens > 0 && (
             <div
               style={{
-                marginTop: "12px",
-                padding: "8px 12px",
+                marginTop: "10px",
+                padding: "7px 11px",
                 borderRadius: "6px",
                 background: "rgba(59, 130, 246, 0.08)",
                 border: "1px solid rgba(59, 130, 246, 0.2)",
                 fontSize: "12px",
                 color: "#93c5fd",
-                lineHeight: "1.45",
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
               }}
             >
-              <Shield size={14} style={{ flexShrink: 0, color: "#60a5fa" }} />
-              <div>
-                <span>
-                  <strong>Opening Breakdown:</strong> Verified <strong>{gearOpens.toLocaleString()} Gear Cases</strong> ({greenBox?.opens.toLocaleString() ?? 0} Green{eliteBox ? `, ${eliteBox.opens} Elite` : ""}) and <strong>{woodenOpens.toLocaleString()} Wooden Cases</strong> (resource crates) for a total of <strong>{report.totalOpens.toLocaleString()}</strong> openings.
-                </span>
-                {report.profile?.casesOpenedCount && gearOpens !== report.profile.casesOpenedCount && (
-                  <div style={{ marginTop: "4px", fontSize: "11px", color: "#94a3b8" }}>
-                    ℹ️ <em>Leaderboard note:</em> WarEra's in-game profile leaderboard snapshot displays <strong>{report.profile.casesOpenedCount.toLocaleString()}</strong> cases because rankings update on a periodic schedule (<strong>+{gearOpens - report.profile.casesOpenedCount}</strong> cases were opened recently since that snapshot).
-                  </div>
-                )}
-              </div>
+              <Wrench size={13} style={{ flexShrink: 0, color: "#60a5fa" }} />
+              <span>
+                <strong>Main Score = Green & Elite Cases only.</strong> Your{" "}
+                <strong>{toolboxOpens.toLocaleString()} Toolbox</strong> openings are scored separately below (tools are non-tradable).
+              </span>
             </div>
           )}
 
           {/* Luck meter gauge */}
-          <div className="luck-meter-track" style={{ marginTop: woodenOpens > 0 ? "12px" : "14px" }}>
+          <div className="luck-meter-track" style={{ marginTop: "14px" }}>
             <div
               className={`luck-meter-fill ${toneTextClass}`}
               style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
@@ -150,12 +150,10 @@ export default function PlayerHeaderCard({ report }: { report: FullLuckReport })
       {/* Stat Tiles Grid */}
       <div className="stat-tiles-grid">
         <div className="stat-tile">
-          <div className="stat-tile-label">Total Openings Analyzed</div>
+          <div className="stat-tile-label">Gear Cases Analyzed</div>
           <div className="stat-tile-value">{report.totalOpens.toLocaleString()}</div>
           <div className="stat-tile-sub">
-            {woodenOpens > 0
-              ? `${gearOpens.toLocaleString()} Gear (${greenBox?.opens.toLocaleString() ?? 0} Green) + ${woodenOpens.toLocaleString()} Wooden`
-              : "All boxes analyzed (100% complete)"}
+            {greenBox?.opens.toLocaleString() ?? 0} Green{eliteBox ? ` + ${eliteBox.opens.toLocaleString()} Elite` : ""}
           </div>
         </div>
 

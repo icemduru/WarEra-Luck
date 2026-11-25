@@ -24,8 +24,28 @@ export const SCRAP_VALUE: Record<string, number> = Object.fromEntries(
   ),
 );
 
-export const RESOURCE_BOX = raw.resourceBoxAttribution.box;
+export const RESOURCE_BOX = "woodenCase";
 export const RESOURCE_TYPES = ["raw", "product"];
+export const TOOL_BOX = "toolbox";
+
+/** Official Production skill roll bounds [min, max] per rarity tier for Toolbox drops */
+export const TOOL_PRODUCTION_RANGES: Record<Rarity, [number, number]> = {
+  common: [3, 6],
+  uncommon: [7, 12],
+  rare: [13, 20],
+  epic: [21, 30],
+  legendary: [31, 45],
+  mythic: [46, 65],
+};
+
+export const TOOL_FAMILIES = [
+  "sickle",
+  "pickaxe",
+  "skillet",
+  "hammer",
+  "flask",
+  "caliper",
+] as const;
 
 export const BOXES: Record<string, BoxMeta> = Object.fromEntries(
   Object.entries(raw.boxes as Record<string, Omit<BoxMeta, "conditionalValue"> & {
@@ -48,8 +68,6 @@ export const BOXES: Record<string, BoxMeta> = Object.fromEntries(
     },
   ]),
 );
-
-export const ATTRIBUTION = raw.resourceBoxAttribution;
 
 /**
  * Mean and variance of one opening's value, in scrap-equivalents,
@@ -105,7 +123,7 @@ export const RARITY_LABEL: Record<string, string> = {
 export const KNOWN_ITEM_FIGURES: Record<string, string> = {
   case1: "/figures/case1_green_case.png",
   case2: "/figures/case2_elite.png",
-  woodenCase: "/figures/woodenCase.png",
+  toolbox: "/figures/toolbox.webp",
   ammo: "/figures/ammo.png",
   lightAmmo: "/figures/lightAmmo.png",
   heavyAmmo: "/figures/heavyAmmo.png",
@@ -123,12 +141,19 @@ export const KNOWN_ITEM_FIGURES: Record<string, string> = {
   petroleum: "/figures/petroleum.png",
   pill: "/figures/pill.png",
   cocaine: "/figures/pill.png",
+  cocain: "/figures/pill.png",
   plant: "/figures/plant.png",
   coca: "/figures/plant.png",
   scraps: "/figures/scraps.png",
   steak: "/figures/steak.png",
   steel: "/figures/steel.png",
   wood: "/figures/wood.png",
+  sickle: "/figures/sickle.webp",
+  pickaxe: "/figures/pickaxe.webp",
+  skillet: "/figures/skillet.webp",
+  hammer: "/figures/hammer.webp",
+  flask: "/figures/flask.webp",
+  caliper: "/figures/caliper.webp",
 };
 
 /**
@@ -139,16 +164,23 @@ export function formatItemName(code: string | null | undefined): string {
   if (!code) return "";
   const lower = code.toLowerCase();
   if (lower === "coca" || lower === "plant") return "Mysterious Plant";
-  if (lower === "cocaine" || lower === "pill") return "Pill";
+  if (lower === "cocaine" || lower === "cocain" || lower === "pill") return "Pill";
+  if (lower === "toolbox") return "Toolbox";
   return code;
 }
 
 /** Get the image URL for an item code, or return null if not directly known */
 export function getItemFigure(code: string): string | null {
+  if (!code) return null;
   if (KNOWN_ITEM_FIGURES[code]) return KNOWN_ITEM_FIGURES[code];
-  // Check case variants
-  if (code.toLowerCase().includes("case1")) return "/figures/case1_green_case.png";
-  if (code.toLowerCase().includes("case2")) return "/figures/case2_elite.png";
-  if (code.toLowerCase().includes("woodencase")) return "/figures/woodenCase.png";
+  const lower = code.toLowerCase();
+  if (lower.includes("case1")) return "/figures/case1_green_case.png";
+  if (lower.includes("case2")) return "/figures/case2_elite.png";
+  if (lower.includes("toolbox")) return "/figures/toolbox.webp";
+  for (const fam of TOOL_FAMILIES) {
+    if (lower.startsWith(fam)) {
+      return `/figures/${fam}.webp`;
+    }
+  }
   return null;
 }

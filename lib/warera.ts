@@ -39,6 +39,7 @@ export interface ItemSkills {
   dodge?: number;
   energy?: number;
   health?: number;
+  production?: number;
   [key: string]: number | undefined;
 }
 
@@ -223,11 +224,10 @@ export async function getBoxMarketPrices(
     return cachedHit.data;
   }
 
-  const boxCodes = ["case1", "case2", "woodenCase"];
+  const boxCodes = ["case1", "case2"];
   const fallbacks: Record<string, BoxMarketInfo> = {
     case1: { bestBid: 3.8, bestAsk: 3.82, unitPrice: 3.8 },
     case2: { bestBid: 23.9, bestAsk: 24.5, unitPrice: 23.9 },
-    woodenCase: { bestBid: 6.61, bestAsk: 6.62, unitPrice: 6.61 },
   };
 
   const results: Record<string, BoxMarketInfo> = { ...fallbacks };

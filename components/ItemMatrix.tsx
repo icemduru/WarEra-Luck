@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Package, ExternalLink } from "lucide-react";
-import { RARITY_COLORS, RARITY_LABEL, getItemFigure, RESOURCE_TYPES, formatItemName } from "@/lib/baseline";
+import { RARITY_COLORS, RARITY_LABEL, getItemFigure, formatItemName } from "@/lib/baseline";
 import type { ItemSummary } from "@/lib/luck";
 import OrderBookModal from "./OrderBookModal";
 
@@ -33,7 +33,7 @@ export default function ItemMatrix({ items }: Props) {
             <span>Loot Collection Matrix ({items.length} Unique Items Pulled)</span>
           </div>
           <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            Click any item to view live WarEra order book
+            Click any tradable gear item to view live WarEra order book
           </div>
         </div>
 
@@ -41,22 +41,28 @@ export default function ItemMatrix({ items }: Props) {
           {items.map((item) => {
             const color = RARITY_COLORS[item.rarity] || "#94a3b8";
             const figureImg = getItemFigure(item.code);
-            const isResource = item.itemType ? RESOURCE_TYPES.includes(item.itemType) : item.totalGoldValue > 0;
+            const isTool = item.itemType === "tool";
 
             return (
               <div
                 key={item.code}
                 className="matrix-item-card"
-                onClick={() => setSelectedItem(item.code)}
+                onClick={() => {
+                  if (!isTool) setSelectedItem(item.code);
+                }}
                 style={{
-                  cursor: "pointer",
+                  cursor: isTool ? "default" : "pointer",
                   position: "relative",
                   borderColor:
                     item.rarity === "epic" || item.rarity === "legendary" || item.rarity === "mythic"
                       ? color
                       : "var(--border-subtle)",
                 }}
-                title={`Click to check live market orders for ${formatItemName(item.code)}`}
+                title={
+                  isTool
+                    ? `${formatItemName(item.code)} (Non-tradable Toolbox drop)`
+                    : `Click to check live market orders for ${formatItemName(item.code)}`
+                }
               >
                 {figureImg ? (
                   <img src={figureImg} alt={formatItemName(item.code)} className="matrix-thumb" />
@@ -78,16 +84,29 @@ export default function ItemMatrix({ items }: Props) {
                   {RARITY_LABEL[item.rarity]}
                 </div>
 
-                {/* Real Market Value in Gold */}
+                {/* Real Market Value in Gold, or Best Production Roll for Non-Tradable Tools */}
                 <div style={{ fontSize: "11px", marginTop: "3px" }}>
-                  <div>
-                    <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "monospace" }}>
-                      {item.totalGoldValue.toFixed(1)} Gold
-                    </span>
-                    <div style={{ fontSize: "10px", color: "var(--text-dim)" }}>
-                      ~{(item.totalGoldValue / (item.totalQuantity || 1)).toFixed(2)} G/ea
+                  {isTool ? (
+                    <div>
+                      <span style={{ color: "#34d399", fontWeight: 700, fontFamily: "monospace" }}>
+                        {typeof item.topSkills?.production === "number"
+                          ? `Best: +${item.topSkills.production} Prod`
+                          : "Tool"}
+                      </span>
+                      <div style={{ fontSize: "10px", color: "var(--text-dim)" }}>
+                        Non-tradable
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div>
+                      <span style={{ color: "#fbbf24", fontWeight: 700, fontFamily: "monospace" }}>
+                        {item.totalGoldValue.toFixed(1)} Gold
+                      </span>
+                      <div style={{ fontSize: "10px", color: "var(--text-dim)" }}>
+                        ~{(item.totalGoldValue / (item.totalQuantity || 1)).toFixed(2)} G/ea
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );

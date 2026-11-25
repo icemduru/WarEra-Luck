@@ -6,6 +6,49 @@ import { CheckCircle2, TrendingUp, Sparkles, BarChart2, Zap } from "lucide-react
 export default function HeroIntro() {
   return (
     <div>
+      {/* Friendly Patch Update Notice Banner */}
+      <div
+        style={{
+          marginBottom: "18px",
+          padding: "12px 16px",
+          borderRadius: "var(--radius-lg)",
+          background: "linear-gradient(90deg, rgba(16, 185, 129, 0.12), rgba(59, 130, 246, 0.12))",
+          border: "1px solid rgba(16, 185, 129, 0.3)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "10px",
+          fontSize: "13px",
+          color: "#e2e8f0",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span
+            style={{
+              background: "#10b981",
+              color: "#052e16",
+              fontWeight: 800,
+              fontSize: "10px",
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              padding: "3px 8px",
+              borderRadius: "999px",
+              flexShrink: 0,
+            }}
+          >
+            Updated
+          </span>
+          <span>
+            Now updated for the latest WarEra patch: retired <strong>Wooden Cases</strong> have been removed,
+            and the new <strong>Toolbox</strong> now has its own dedicated Luck Score below!
+          </span>
+        </div>
+        <span style={{ fontSize: "12px", color: "#93c5fd", fontWeight: 500 }}>
+          Feedback or ideas? Write to <strong>inter</strong> in the game
+        </span>
+      </div>
+
       {/* Main Hero Banner with warluck_intro_fig.png */}
       <div className="hero-banner">
         <div className="hero-grid">
@@ -89,17 +132,17 @@ export default function HeroIntro() {
 
         <div className="case-card">
           <img
-            src="/figures/woodenCase.png"
-            alt="Wooden Case"
+            src="/figures/toolbox.webp"
+            alt="Toolbox"
             className="case-card-img"
           />
           <div className="case-card-info">
             <div className="case-card-name">
-              <span>Wooden Case</span>
-              <span className="case-rate-badge">resources</span>
+              <span>Toolbox</span>
+              <span className="case-rate-badge">toolbox</span>
             </div>
             <div className="case-card-rates">
-              65% Common · 20% Unc · 13% Rare · 2% Epic (Resource Stacks)
+              35% Common · 37% Unc · 20% Rare · 6.5% Epic · 1.3% Leg · 0.2% Mythic (Tools)
             </div>
           </div>
         </div>

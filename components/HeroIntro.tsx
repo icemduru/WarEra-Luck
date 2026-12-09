@@ -45,7 +45,15 @@ export default function HeroIntro() {
           </span>
         </div>
         <span style={{ fontSize: "12px", color: "#93c5fd", fontWeight: 500 }}>
-          Feedback or ideas? Write to <strong>inter</strong> in the game
+          Feedback or ideas?{" "}
+          <a
+            href="https://github.com/icemduru/WarEra-Luck/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "#93c5fd", textDecoration: "underline", fontWeight: 600 }}
+          >
+            Open an issue on GitHub
+          </a>
         </span>
       </div>
 

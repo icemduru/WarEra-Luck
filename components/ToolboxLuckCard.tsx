@@ -122,7 +122,16 @@ export default function ToolboxLuckCard({ toolbox }: Props) {
                 <div style={{ marginTop: "5px", color: "#cbd5e1", display: "flex", alignItems: "center", gap: "6px" }}>
                   <MessageSquare size={12} color="#60a5fa" style={{ flexShrink: 0 }} />
                   <span>
-                    Have feedback or ideas for Toolbox scoring? Write to <strong>inter</strong> in the game!
+                    Have feedback or ideas for Toolbox scoring?{" "}
+                    <a
+                      href="https://github.com/icemduru/WarEra-Luck/issues"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#93c5fd", textDecoration: "underline", fontWeight: 600 }}
+                    >
+                      Open an issue on GitHub
+                    </a>
+                    !
                   </span>
                 </div>
               </div>

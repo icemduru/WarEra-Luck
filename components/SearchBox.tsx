@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Search, Key, ShieldCheck, Flame, Loader2, Info } from "lucide-react";
+import { Search, Key, ShieldCheck, Loader2, Info } from "lucide-react";
 import type { PlayerSearchResult } from "@/lib/warera";
 
 interface Props {
@@ -17,12 +17,6 @@ interface Props {
   progressPercent?: number | null;
   hasDefaultKey: boolean;
 }
-
-const QUICK_TRY_PLAYERS: { name: string }[] = [
-  { name: "inter" },
-  { name: "Antti" },
-  { name: "Kerpele" },
-];
 
 export default function SearchBox({
   apiKey,
@@ -108,7 +102,7 @@ export default function SearchBox({
                 id="playerQuery"
                 type="text"
                 className="text-input"
-                placeholder="e.g. inter, Antti, Kerpele, or profile link"
+                placeholder="Enter a WarEra username or profile URL..."
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 autoComplete="off"
@@ -204,33 +198,15 @@ export default function SearchBox({
               </span>
             ) : (
               <span>
-                <strong>Community key notice:</strong> By default, this tool uses the community API key provided by player <strong>inter</strong>. Because WarEra enforces a rate limit of <strong>200 requests per minute per token</strong>, high traffic can trigger rate limits.
+                <strong>Shared key notice:</strong> By default, this tool uses a shared community API key. Because WarEra enforces a rate limit of <strong>200 requests per minute per token</strong>, high traffic can trigger rate limits.
                 We suggest providing your own personal API key for dedicated rate limits: in the game, open <strong>Profile &gt; Settings</strong>, and scroll all the way down to find your key.
               </span>
             )}
           </div>
         </div>
 
-        {/* Options Bar: Quick Try Chips & Submit */}
-        <div className="search-controls-bar">
-          <div className="sample-chips">
-            <span className="chip-label">Quick Try:</span>
-            {QUICK_TRY_PLAYERS.map((p) => (
-              <button
-                key={p.name}
-                type="button"
-                className="chip-btn"
-                onClick={() => {
-                  onSelectPlayer({ id: "", username: p.name, level: null, casesOpenedCount: null });
-                  onQueryChange(p.name);
-                }}
-              >
-                <Flame size={12} color="#f59e0b" style={{ display: "inline", marginRight: "4px" }} />
-                {p.name}
-              </button>
-            ))}
-          </div>
-
+        {/* Submit Bar */}
+        <div className="search-controls-bar" style={{ justifyContent: "flex-end" }}>
           <button type="submit" className="submit-btn" disabled={loading}>
             {loading ? (
               <>

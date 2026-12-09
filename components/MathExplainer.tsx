@@ -64,7 +64,16 @@ export default function MathExplainer() {
 
           <p style={{ marginBottom: "12px" }}>
             <strong>4. Separate Toolbox Luck Score (Non-Tradable Production Simulation):</strong>
-            Because Toolbox tools are <strong>non-tradable</strong> on the marketplace and dismantle scrap values are not exact, they cannot be priced in Gold. Instead, Toolbox openings are scored in a dedicated section below using a <strong>5,000-run Monte Carlo simulation of rolled Production skill points</strong> across official Toolbox odds (35% Common 3–6 · 37% Uncommon 7–12 · 20% Rare 13–20 · 6.5% Epic 21–30 · 1.3% Leg 31–45 · 0.2% Mythic 46–65). Have feedback or ideas on improving Toolbox scoring? Write to <strong>inter</strong> in the game!
+            Because Toolbox tools are <strong>non-tradable</strong> on the marketplace and dismantle scrap values are not exact, they cannot be priced in Gold. Instead, Toolbox openings are scored in a dedicated section below using a <strong>5,000-run Monte Carlo simulation of rolled Production skill points</strong> across official Toolbox odds (35% Common 3–6 · 37% Uncommon 7–12 · 20% Rare 13–20 · 6.5% Epic 21–30 · 1.3% Leg 31–45 · 0.2% Mythic 46–65). Have feedback or ideas on improving Toolbox scoring?{" "}
+            <a
+              href="https://github.com/icemduru/WarEra-Luck/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#93c5fd", textDecoration: "underline" }}
+            >
+              Open an issue on GitHub
+            </a>
+            !
           </p>
 
           <p style={{ marginBottom: "12px" }}>

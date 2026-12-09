@@ -354,8 +354,27 @@ export default function Home() {
         {/* Footer */}
         <footer className="app-footer">
           <p>
-            WarEra Luck Inspector is an advanced statistical analytics engine engineered for the WarEra gaming community.
+            WarEra Luck Inspector is an open-source statistical analytics engine built for the WarEra.io gaming community.
             All probability models are verified against live on-chain game data and in-game published drop tables.
+          </p>
+          <p style={{ marginTop: "6px" }}>
+            <a
+              href="https://github.com/icemduru/WarEra-Luck"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#93c5fd", textDecoration: "underline" }}
+            >
+              GitHub Repository
+            </a>
+            {" · "}
+            <a
+              href="https://github.com/icemduru/WarEra-Luck/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#93c5fd", textDecoration: "underline" }}
+            >
+              Report Bugs &amp; Feedback
+            </a>
           </p>
           <p className="footer-disclaimer">
             Not officially affiliated with WarEra.io. All game assets, logos and names belong to their respective creators.

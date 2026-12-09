@@ -116,4 +116,4 @@ Expected response:
 {"hasDefaultKey":true}
 ```
 
-Now open `https://<your-project>.vercel.app` in your browser. Enter any username (e.g. `inter`, `Antti`, `Kerpele`) to inspect complete box opening history, statistical luck percentiles, and live WarEra market orders!
+Now open `https://<your-project>.vercel.app` in your browser. Enter any WarEra username or profile URL to inspect complete box opening history, statistical luck percentiles, and live WarEra market orders!

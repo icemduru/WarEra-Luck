@@ -110,7 +110,7 @@ Run the development server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). You can also deploy to Vercel in one click — see [`DEPLOY.md`](./DEPLOY.md).
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 

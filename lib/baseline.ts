@@ -124,30 +124,6 @@ export const KNOWN_ITEM_FIGURES: Record<string, string> = {
   case1: "/figures/case1_green_case.png",
   case2: "/figures/case2_elite.png",
   toolbox: "/figures/toolbox.webp",
-  ammo: "/figures/ammo.png",
-  lightAmmo: "/figures/lightAmmo.png",
-  heavyAmmo: "/figures/heavyAmmo.png",
-  bread: "/figures/bread.png",
-  concrete: "/figures/concrete.png",
-  cookedFish: "/figures/cookedFish.png",
-  fish: "/figures/fish.png",
-  grain: "/figures/grain.png",
-  iron: "/figures/iron.png",
-  lead: "/figures/lead.png",
-  limestone: "/figures/limestone.png",
-  livestock: "/figures/livestock.png",
-  oil: "/figures/oil.png",
-  paper: "/figures/paper.png",
-  petroleum: "/figures/petroleum.png",
-  pill: "/figures/pill.png",
-  cocaine: "/figures/pill.png",
-  cocain: "/figures/pill.png",
-  plant: "/figures/plant.png",
-  coca: "/figures/plant.png",
-  scraps: "/figures/scraps.png",
-  steak: "/figures/steak.png",
-  steel: "/figures/steel.png",
-  wood: "/figures/wood.png",
   sickle: "/figures/sickle.webp",
   pickaxe: "/figures/pickaxe.webp",
   skillet: "/figures/skillet.webp",
@@ -156,16 +132,10 @@ export const KNOWN_ITEM_FIGURES: Record<string, string> = {
   caliper: "/figures/caliper.webp",
 };
 
-/**
- * Maps raw API item codes to clean, friendly display names.
- * Translates sensitive or internal game codes (e.g. coca -> Mysterious Plant, cocaine -> Pill).
- */
+/** Maps raw API item codes to clean display names. */
 export function formatItemName(code: string | null | undefined): string {
   if (!code) return "";
-  const lower = code.toLowerCase();
-  if (lower === "coca" || lower === "plant") return "Mysterious Plant";
-  if (lower === "cocaine" || lower === "cocain" || lower === "pill") return "Pill";
-  if (lower === "toolbox") return "Toolbox";
+  if (code.toLowerCase() === "toolbox") return "Toolbox";
   return code;
 }
 
